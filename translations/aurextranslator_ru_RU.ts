@@ -2732,6 +2732,14 @@ Installed voices still work. You can change the repository address, or put model
     </message>
 </context>
 <context>
+    <name>RegionSelectorWindow</name>
+    <message>
+        <location filename="../src/UI/regionselectorwindow.cpp" line="203"/>
+        <source>Esc - finish</source>
+        <translation>Esc - завершить</translation>
+    </message>
+</context>
+<context>
     <name>ScreenCastWindow</name>
     <message>
         <location filename="../src/UI/forms/screencastwindow.ui" line="20"/>

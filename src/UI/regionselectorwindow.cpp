@@ -199,6 +199,19 @@ void RegionSelectorWindow::paintEvent(QPaintEvent* event)
             painter.drawEllipse((m_innerRectBrush.topRight() + m_innerRectBrush.bottomRight()) / 2, handleSize, handleSize);
         }
     }
+
+    const QString hint = tr("Esc - finish");
+    const QFontMetrics metrics = painter.fontMetrics();
+    constexpr int horizontalPadding = 10;
+    constexpr int verticalPadding = 4;
+    const int hintWidth = metrics.horizontalAdvance(hint) + 2 * horizontalPadding;
+    const QRect hintRect((width() - hintWidth) / 2, 6, hintWidth, metrics.height() + 2 * verticalPadding);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0, 0, 0, 160));
+    painter.drawRoundedRect(hintRect, 4, 4);
+    painter.setPen(Qt::white);
+    painter.drawText(hintRect, Qt::AlignCenter, hint);
 }
 
 void RegionSelectorWindow::mousePressEvent(QMouseEvent *event)
