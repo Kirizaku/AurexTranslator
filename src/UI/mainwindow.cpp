@@ -17,13 +17,14 @@
 
 #include <QCheckBox>
 #include <QClipboard>
-#include <QColorDialog>
 #include <QDesktopServices>
 #include <QFileDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMediaDevices>
 #include <QMenu>
+#include <QScopedValueRollback>
+#include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QSystemTrayIcon>
 #include <QTimer>
@@ -33,6 +34,7 @@
 #include <TlHelp32.h>
 #endif
 
+#include "src/utils/overlay_protocol.h"
 #include "src/controllers/clipboardcontroller.h"
 
 #include "mainwindow.h"
@@ -57,6 +59,9 @@
 #include "src/engines/customtts.h"
 #include "src/utils/plugininterface.h"
 #include "src/utils/logger.h"
+#include "src/utils/fontcatalog.h"
+#include "src/controllers/overlayhookbridge.h"
+#include "src/controllers/overlayicons.h"
 #include "src/utils/config.h"
 #include "src/utils/dialogutils.h"
 #include "src/data.h"
@@ -292,9 +297,6 @@ void MainWindow::updateOverlayGameManagement()
     if (needed) {
         maybeSuggestVulkanSupportSetup();
         pushOverlayStyleToController();
-        m_overlayController->setShowOriginal(m_overlaySettingsDialog->ui->overlayShowOriginalCheck->isChecked());
-        m_overlayController->setShowSource(m_overlaySettingsDialog->ui->overlayShowSourceCheck->isChecked());
-        m_overlayController->setShowTranslatorName(m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck->isChecked());
         m_overlayController->start();
     } else {
         m_overlayController->stop();
@@ -335,6 +337,10 @@ void MainWindow::on_outputTextInGameOverlay_stateChanged(int arg1)
     const bool enabled = (arg1 == Qt::Checked);
     updateOverlayGameManagement();
     m_overlayController->setTextDisplayEnabled(enabled);
+    if (!enabled && m_overlayEditing) {
+        m_overlayEditing = false;
+        m_overlayController->setInteractive(false);
+    }
 }
 
 void MainWindow::on_outputProcessedOtsu_stateChanged(int arg1)
@@ -934,6 +940,12 @@ void MainWindow::setCurrentOriginalFrame(const QImage &frame)
         m_lastFrame = frame.copy();
         m_lastFrame.setDevicePixelRatio(this->devicePixelRatio());
 
+        if (m_lastFrame.size() != m_overlayFrameSize) {
+            m_overlayFrameSize = m_lastFrame.size();
+            pushOverlayUiState();
+            pushOverlayOcrZones();
+        }
+
         if (ui->listSettingsWidget->currentRow() == 1 && !frame.isNull()) {
             ui->outputOriginalScreencast->setPixmap(QPixmap::fromImage(m_lastFrame).scaled(ui->outputOriginalScreencast->size() * this->devicePixelRatio(), Qt::KeepAspectRatio));
         }
@@ -1209,6 +1221,7 @@ void MainWindow::setupBaseUI()
         ui->generalHotkeyToggleSpeechEdit,
         ui->generalHotkeyToggleOutputEdit,
         ui->generalHotkeyToggleOverlayEdit,
+        ui->generalHotkeyEditOverlayEdit,
         ui->generalRadioHotKey,
         ui->generalRadioHotKeyPortal,
         ui->outputToggledOriginalScreencast,
@@ -1230,6 +1243,7 @@ void MainWindow::setupBaseUI()
         ui->outputModeOverlayRadio,
         ui->outputTextExternalWindowMode,
         ui->outputTextInGameOverlay,
+        ui->overlayMouseControlCheck,
         m_overlaySettingsDialog->ui->overlayTextColorButton,
         m_overlaySettingsDialog->ui->overlayBgColorButton,
         m_overlaySettingsDialog->ui->overlayFontSizeManualRadio,
@@ -1241,7 +1255,8 @@ void MainWindow::setupBaseUI()
         m_overlaySettingsDialog->ui->overlayMarginBottomSpin,
         m_overlaySettingsDialog->ui->overlayMarginLeftSpin,
         m_overlaySettingsDialog->ui->overlayMarginRightSpin,
-        m_overlaySettingsDialog->ui->overlayFontFileEdit,
+        m_overlaySettingsDialog->ui->overlayFontCombo,
+        m_overlaySettingsDialog->ui->overlayFontFileBrowseButton,
         m_overlaySettingsDialog->ui->overlayZoneModeCombo,
         m_overlaySettingsDialog->ui->overlayZoneXSpin,
         m_overlaySettingsDialog->ui->overlayZoneYSpin,
@@ -1455,6 +1470,8 @@ void MainWindow::initSubsystems()
     ui->generalHotkeyToggleOutputEdit->setVisible(x11Hotkeys);
     ui->generalHotkeyToggleOverlayCaption->setVisible(x11Hotkeys);
     ui->generalHotkeyToggleOverlayEdit->setVisible(x11Hotkeys);
+    ui->generalHotkeyEditOverlayCaption->setVisible(x11Hotkeys);
+    ui->generalHotkeyEditOverlayEdit->setVisible(x11Hotkeys);
     ui->generalPortalHotkeysHint->setVisible(!x11Hotkeys);
 #else
     const HotkeyController::Mode hkMode = HotkeyController::X11;
@@ -1471,6 +1488,7 @@ void MainWindow::initSubsystems()
         m_hotkeyController->setStopSpeechShortcut(ui->generalHotkeyStopSpeechEdit->keySequence());
         m_hotkeyController->setToggleOutputWindowShortcut(ui->generalHotkeyToggleOutputEdit->keySequence());
         m_hotkeyController->setToggleOverlayShortcut(ui->generalHotkeyToggleOverlayEdit->keySequence());
+        m_hotkeyController->setEditOverlayShortcut(ui->generalHotkeyEditOverlayEdit->keySequence());
 
         connect(ui->generalHotkeySelectNewRegionEdit, &QKeySequenceEdit::keySequenceChanged,
                 m_hotkeyController, &HotkeyController::setCaptureRegionShortcut);
@@ -1490,6 +1508,10 @@ void MainWindow::initSubsystems()
                 m_hotkeyController, &HotkeyController::setToggleOutputWindowShortcut);
         connect(ui->generalHotkeyToggleOverlayEdit, &QKeySequenceEdit::keySequenceChanged,
                 m_hotkeyController, &HotkeyController::setToggleOverlayShortcut);
+        connect(ui->generalHotkeyEditOverlayEdit, &QKeySequenceEdit::keySequenceChanged,
+                m_hotkeyController, &HotkeyController::setEditOverlayShortcut);
+        connect(ui->generalHotkeyEditOverlayEdit, &QKeySequenceEdit::keySequenceChanged,
+                this, [this] { pushOverlayUiState(); });
 
         connect(ui->generalHotkeySelectNewRegionEdit, &QKeySequenceEdit::editingFinished, this,
                 [this] { ui->generalHotkeySelectNewRegionEdit->clearFocus(); });
@@ -1509,6 +1531,8 @@ void MainWindow::initSubsystems()
                 [this] { ui->generalHotkeyToggleOutputEdit->clearFocus(); });
         connect(ui->generalHotkeyToggleOverlayEdit, &QKeySequenceEdit::editingFinished, this,
                 [this] { ui->generalHotkeyToggleOverlayEdit->clearFocus(); });
+        connect(ui->generalHotkeyEditOverlayEdit, &QKeySequenceEdit::editingFinished, this,
+                [this] { ui->generalHotkeyEditOverlayEdit->clearFocus(); });
     }
 
     connect(m_hotkeyController, &HotkeyController::captureRegionTriggered, this, [this] {
@@ -1533,12 +1557,49 @@ void MainWindow::initSubsystems()
         m_overlayController->setHiddenByHotkey(!m_overlayController->isHiddenByHotkey());
     });
 
+    connect(m_hotkeyController, &HotkeyController::editOverlayTriggered, this, &MainWindow::toggleOverlayEdit);
+    connect(m_overlayController, &OverlayController::interactSupportedChanged, this, [this](bool supported) {
+        if (!supported)
+            m_overlayEditing = false;   // the game went away
+    });
+    connect(m_overlayController, &OverlayController::interactiveChanged, this, &MainWindow::updateOverlayEditUi);
+    connect(m_overlayController, &OverlayController::zoneEdited, this, &MainWindow::onOverlayZoneEdited);
+
+    m_overlayHookBridge = new OverlayHookBridge(m_outputWindow->hookModel(), m_overlayController, this);
+    connect(m_overlayHookBridge, &OverlayHookBridge::infoMessage, this, [](const QString &message) {
+        Log(Logger::Level::Info, message);
+    });
+    m_overlayController->setIcons(overlayIconMasks(64), 64);
+    m_fontCatalog = new FontCatalog(this);
+    m_overlaySettingsDialog->setFontCatalog(m_fontCatalog);
+    connect(m_fontCatalog, &FontCatalog::ready, this, [this] {
+        m_overlaySettingsDialog->setFontCatalog(m_fontCatalog);
+        m_overlayController->setFonts(m_fontCatalog->names());
+        pushOverlayUiState();
+    });
+    connect(m_overlaySettingsDialog, &OverlaySettingsDialog::fontPathChanged,
+            this, &MainWindow::pushOverlayUiState);
+
+    connect(m_outputWindow, &TextOutputWindow::uiStateChanged, this, [this] {
+        pushOverlayUiState();
+    });
+    connect(m_outputWindow, &TextOutputWindow::translationsCleared,
+            m_overlayController, &OverlayController::clearTranslations);
+    connect(m_outputWindow, &TextOutputWindow::historyChanged, m_overlayController, &OverlayController::setHistory);
+    pushOverlayUiState();
+    m_overlayController->setHistory(m_outputWindow->history());
+    m_fontCatalog->start();
+    connect(m_overlayController, &OverlayController::commandReceived, this, &MainWindow::onOverlayCommand);
+    connect(m_overlayController, &OverlayController::textEventReceived, this, &MainWindow::onOverlayTextEvent);
+    connect(m_overlayHookBridge, &OverlayHookBridge::pluginHooksRequested, this, &MainWindow::overlayAddPluginHooks);
+
     connect(m_overlaySettingsDialog->ui->overlayVisibleCheck, &QCheckBox::toggled, this, [this](bool checked) {
         m_overlayController->setHiddenByHotkey(checked);
     });
     connect(m_overlayController, &OverlayController::hiddenChanged, this, [this](bool hidden) {
         const QSignalBlocker blocker(m_overlaySettingsDialog->ui->overlayVisibleCheck);
         m_overlaySettingsDialog->ui->overlayVisibleCheck->setChecked(hidden);
+        pushOverlayUiState();
     });
 
     initScreenCast();
@@ -1589,6 +1650,7 @@ void MainWindow::initSubsystems()
     });
 
     connect(ui->outputModeOverlayRadio, &QRadioButton::toggled, this, [this](bool checked) {
+        pushOverlayUiState();
         if (!m_loadingOutputMode) {
             if (checked)
                 m_disableCaptureScreencast = ui->outputToggledScreencast->isChecked();
@@ -1606,47 +1668,7 @@ void MainWindow::initSubsystems()
         }
         on_outputToggledScreencast_stateChanged(disable ? Qt::Checked : Qt::Unchecked);
     });
-    connect(m_overlaySettingsDialog, &OverlaySettingsDialog::previewRequested, this, [this] {
-        m_overlayController->setPreviewActive(true);
-    });
-    connect(m_overlaySettingsDialog, &OverlaySettingsDialog::previewFinished, this, [this] {
-        m_overlayController->setPreviewActive(false);
-    });
-    connect(m_overlaySettingsDialog->ui->overlayTextColorButton, &QPushButton::clicked, this, &MainWindow::pickOverlayTextColor);
-    connect(m_overlaySettingsDialog->ui->overlayBgColorButton, &QPushButton::clicked, this, &MainWindow::pickOverlayBgColor);
-    connect(m_overlaySettingsDialog->ui->overlayTransparencySlider, &QSlider::valueChanged, this, &MainWindow::onOverlayTransparencyChanged);
-    connect(m_overlaySettingsDialog->ui->overlayZoneModeCombo, &QComboBox::currentIndexChanged, this, &MainWindow::onOverlayZoneModeChanged);
-    connect(m_overlaySettingsDialog->ui->overlayFontSizeSpin, &QSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio, &QRadioButton::toggled, this, [this](bool checked) {
-        m_overlaySettingsDialog->ui->overlayFontSizeSpin->setEnabled(!checked);
-        pushOverlayStyleToController();
-    });
-    connect(m_overlaySettingsDialog->ui->overlayCornerRadiusSpin, &QSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayAlignmentCombo, &QComboBox::currentIndexChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayMarginTopSpin, &QSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayMarginBottomSpin, &QSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayMarginLeftSpin, &QSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayMarginRightSpin, &QSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayFontFileEdit, &QLineEdit::textChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayFontFileBrowseButton, &QPushButton::clicked, this, [this] {
-        const QString path = QFileDialog::getOpenFileName(this, tr("Select a font file"),
-                                                           m_overlaySettingsDialog->ui->overlayFontFileEdit->text(),
-                                                           tr("Font files (*.ttf *.otf *.ttc)"));
-        if (!path.isEmpty()) m_overlaySettingsDialog->ui->overlayFontFileEdit->setText(path);
-    });
-    connect(m_overlaySettingsDialog->ui->overlayZoneXSpin, &QDoubleSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayZoneYSpin, &QDoubleSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayZoneWSpin, &QDoubleSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayZoneHSpin, &QDoubleSpinBox::valueChanged, this, [this] { pushOverlayStyleToController(); });
-    connect(m_overlaySettingsDialog->ui->overlayShowOriginalCheck, &QCheckBox::toggled, this, [this](bool checked) {
-        m_overlayController->setShowOriginal(checked);
-    });
-    connect(m_overlaySettingsDialog->ui->overlayShowSourceCheck, &QCheckBox::toggled, this, [this](bool checked) {
-        m_overlayController->setShowSource(checked);
-    });
-    connect(m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck, &QCheckBox::toggled, this, [this](bool checked) {
-        m_overlayController->setShowTranslatorName(checked);
-    });
+    setupOverlaySettingsConnections();
     connect(ui->overlayInstallButton, &QPushButton::clicked, this, &MainWindow::onOverlayInstallClicked);
     connect(ui->overlayUninstallButton, &QPushButton::clicked, this, &MainWindow::onOverlayUninstallClicked);
     connect(ui->overlayConfigureStyleButton, &QPushButton::clicked, this, [this] {
@@ -1664,7 +1686,9 @@ void MainWindow::initSubsystems()
             ui->outputOriginalScreencast->clear();
             ui->outputProcessedScreencast->clear();
             m_lastFrame = QImage();
+            m_overlayFrameSize = QSize();
         }
+        pushOverlayUiState();
         updateSwitcherPreviewMessage();
     });
     connect(m_overlayController, &OverlayController::selectedGameChanged, m_overlayGameSwitcherDialog, &OverlayGameSwitcherDialog::setSelectedGame);
@@ -1688,9 +1712,6 @@ void MainWindow::initSubsystems()
             m_overlayGameSwitcherDialog, &OverlayGameSwitcherDialog::setKnownGames);
 #endif
 
-    updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayTextColorButton, m_overlayTextColor);
-    updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayBgColorButton, m_overlayBgColor);
-    syncOverlayTransparencySlider();
     ui->overlayUninstallButton->setEnabled(m_overlayController->isVulkanLayerRegistered());
 
     updateOverlayModeAvailability();
@@ -1747,6 +1768,8 @@ void MainWindow::setupSettingsConnections()
 {
     auto bind = [this](bool& flag, QWidget* w) {
         return [this, &flag, w]() {
+            if (m_applyingOverlaySettings)
+                return;
             flag = true;
             w->setProperty("changed", true);
             ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(true);
@@ -1766,6 +1789,7 @@ void MainWindow::setupSettingsConnections()
     connect(ui->generalHotkeyStopSpeechEdit, &QKeySequenceEdit::keySequenceChanged, this, bind(m_generalChanged, ui->generalHotkeyStopSpeechEdit));
     connect(ui->generalHotkeyToggleOutputEdit, &QKeySequenceEdit::keySequenceChanged, this, bind(m_generalChanged, ui->generalHotkeyToggleOutputEdit));
     connect(ui->generalHotkeyToggleOverlayEdit, &QKeySequenceEdit::keySequenceChanged, this, bind(m_generalChanged, ui->generalHotkeyToggleOverlayEdit));
+    connect(ui->generalHotkeyEditOverlayEdit, &QKeySequenceEdit::keySequenceChanged, this, bind(m_generalChanged, ui->generalHotkeyEditOverlayEdit));
     connect(ui->generalRadioHotKey, &QRadioButton::toggled, this, bind(m_generalChanged, ui->generalRadioHotKey));
     connect(ui->generalRadioHotKeyPortal, &QRadioButton::toggled, this, bind(m_generalChanged, ui->generalRadioHotKeyPortal));
 
@@ -1775,6 +1799,13 @@ void MainWindow::setupSettingsConnections()
     connect(ui->outputToggledScreencast, &QCheckBox::stateChanged, this, bind(m_outputChanged, ui->outputToggledScreencast));
     connect(ui->outputTextExternalWindowMode, &QComboBox::currentIndexChanged, this, bind(m_outputChanged, ui->outputTextExternalWindowMode));
     connect(ui->outputTextInGameOverlay, &QCheckBox::stateChanged, this, bind(m_outputChanged, ui->outputTextInGameOverlay));
+    connect(ui->overlayMouseControlCheck, &QCheckBox::stateChanged, this, bind(m_outputChanged, ui->overlayMouseControlCheck));
+    connect(ui->overlayMouseControlCheck, &QCheckBox::toggled, this, [this](bool enabled) {
+        if (!enabled && m_overlayEditing) {
+            m_overlayEditing = false;
+            m_overlayController->setInteractive(false);
+        }
+    });
     connect(ui->outputGeneralBoxFramerate, &QComboBox::currentIndexChanged, this, bind(m_outputChanged, ui->outputGeneralBoxFramerate));
     connect(ui->outputProcessedToggledBlur, &QCheckBox::stateChanged, this, bind(m_outputChanged, ui->outputProcessedToggledBlur));
     connect(ui->outputProcessedBlurType, &QComboBox::currentIndexChanged, this, bind(m_outputChanged, ui->outputProcessedBlurType));
@@ -1791,23 +1822,6 @@ void MainWindow::setupSettingsConnections()
     // Output - Overlay
     connect(ui->outputModeScreencastRadio, &QRadioButton::toggled, this, bind(m_outputChanged, ui->outputModeScreencastRadio));
     connect(ui->outputModeOverlayRadio, &QRadioButton::toggled, this, bind(m_outputChanged, ui->outputModeOverlayRadio));
-    connect(m_overlaySettingsDialog->ui->overlayFontSizeSpin, &QSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayFontSizeSpin));
-    connect(m_overlaySettingsDialog->ui->overlayFontSizeManualRadio, &QRadioButton::toggled, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayFontSizeManualRadio));
-    connect(m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio, &QRadioButton::toggled, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio));
-    connect(m_overlaySettingsDialog->ui->overlayCornerRadiusSpin, &QSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayCornerRadiusSpin));
-    connect(m_overlaySettingsDialog->ui->overlayAlignmentCombo, &QComboBox::currentIndexChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayAlignmentCombo));
-    connect(m_overlaySettingsDialog->ui->overlayMarginTopSpin, &QSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayMarginTopSpin));
-    connect(m_overlaySettingsDialog->ui->overlayMarginBottomSpin, &QSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayMarginBottomSpin));
-    connect(m_overlaySettingsDialog->ui->overlayMarginLeftSpin, &QSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayMarginLeftSpin));
-    connect(m_overlaySettingsDialog->ui->overlayMarginRightSpin, &QSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayMarginRightSpin));
-    connect(m_overlaySettingsDialog->ui->overlayFontFileEdit, &QLineEdit::textChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayFontFileEdit));
-    connect(m_overlaySettingsDialog->ui->overlayZoneXSpin, &QDoubleSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayZoneXSpin));
-    connect(m_overlaySettingsDialog->ui->overlayZoneYSpin, &QDoubleSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayZoneYSpin));
-    connect(m_overlaySettingsDialog->ui->overlayZoneWSpin, &QDoubleSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayZoneWSpin));
-    connect(m_overlaySettingsDialog->ui->overlayZoneHSpin, &QDoubleSpinBox::valueChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayZoneHSpin));
-    connect(m_overlaySettingsDialog->ui->overlayShowOriginalCheck, &QCheckBox::stateChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayShowOriginalCheck));
-    connect(m_overlaySettingsDialog->ui->overlayShowSourceCheck, &QCheckBox::stateChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayShowSourceCheck));
-    connect(m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck, &QCheckBox::stateChanged, this, bind(m_outputChanged, m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck));
 
     // Translator
     connect(ui->translatorOnlineGoogleToggled, &QCheckBox::stateChanged, this, bind(m_translatorChanged, ui->translatorOnlineGoogleToggled));
@@ -2867,8 +2881,10 @@ void MainWindow::initScreenCast()
     connect(m_regionSelector, &RegionSelectorWindow::currentRoi, this, [this] {
         // In "Follow OCR zone" mode the panel follows the new zone
         if (m_overlaySettingsDialog->ui->overlayZoneModeCombo->currentIndex() == 0) pushOverlayStyleToController();
+        pushOverlayOcrZones();
     });
     connect(m_regionSelector, &RegionSelectorWindow::currentInnerRoi, m_opencv, &OpenCV::setCurrentIgnoreRoi);
+    connect(m_regionSelector, &RegionSelectorWindow::currentInnerRoi, this, [this] { pushOverlayOcrZones(); });
 
     // Target config (loaded earlier into m_isCaptureDesktop / m_currentDisplay / m_currentWindow)
     m_captureController->setCaptureDesktop(m_isCaptureDesktop);
@@ -3870,6 +3886,8 @@ void MainWindow::loadGeneralSettings(const QJsonObject& general)
             ui->generalHotkeyToggleOutputEdit->setKeySequence(QKeySequence(general["hotkey_toggle_output"].toString()));
         if (widgetChanged(ui->generalHotkeyToggleOverlayEdit) && general.contains("hotkey_toggle_overlay"))
             ui->generalHotkeyToggleOverlayEdit->setKeySequence(QKeySequence(general["hotkey_toggle_overlay"].toString()));
+        if (widgetChanged(ui->generalHotkeyEditOverlayEdit) && general.contains("hotkey_edit_overlay"))
+            ui->generalHotkeyEditOverlayEdit->setKeySequence(QKeySequence(general["hotkey_edit_overlay"].toString()));
         if (widgetChanged(ui->generalHotkeyToggleSpeechEdit) && general.contains("hotkey_toggle_speech"))
             ui->generalHotkeyToggleSpeechEdit->setKeySequence(QKeySequence(general["hotkey_toggle_speech"].toString()));
 #ifdef Q_OS_LINUX
@@ -3879,6 +3897,7 @@ void MainWindow::loadGeneralSettings(const QJsonObject& general)
 
 void MainWindow::loadOutputSettings(const QJsonObject& output)
 {
+    const QScopedValueRollback loading(m_loadingOutputSettings, true);
     if (widgetChanged(ui->outputToggledOriginalScreencast))
         ui->outputToggledOriginalScreencast->setChecked(output["original_screencast_output"].toBool(true));
     if (widgetChanged(ui->outputToggledProcessedScreencast))
@@ -3908,60 +3927,13 @@ void MainWindow::loadOutputSettings(const QJsonObject& output)
         ui->outputTextInGameOverlay->setChecked(output["text_in_game_overlay"].toBool(false));
 
     QJsonObject overlay = output["overlay"].toObject();
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayTextColorButton)) {
-        m_overlayTextColor = QColor(overlay["text_color"].toString(QStringLiteral("#ffffffff")));
-        updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayTextColorButton, m_overlayTextColor);
-    }
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayBgColorButton)) {
-        m_overlayBgColor = QColor(overlay["bg_color"].toString(QStringLiteral("#ff000000")));
-        updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayBgColorButton, m_overlayBgColor);
-        syncOverlayTransparencySlider();
-    }
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneModeCombo))
-        m_overlaySettingsDialog->ui->overlayZoneModeCombo->setCurrentIndex(overlay["position_mode"].toInt(1));
-    onOverlayZoneModeChanged(m_overlaySettingsDialog->ui->overlayZoneModeCombo->currentIndex());
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio)) {
-        const bool autoSize = overlay["font_size_auto"].toBool(false);
-        m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio->setChecked(autoSize);
-        m_overlaySettingsDialog->ui->overlayFontSizeManualRadio->setChecked(!autoSize);
-        m_overlaySettingsDialog->ui->overlayFontSizeSpin->setEnabled(!autoSize);
-    }
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayFontSizeSpin))
-        m_overlaySettingsDialog->ui->overlayFontSizeSpin->setValue(overlay["font_size"].toInt(22));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayCornerRadiusSpin))
-        m_overlaySettingsDialog->ui->overlayCornerRadiusSpin->setValue(overlay["corner_radius"].toInt(8));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayAlignmentCombo))
-        m_overlaySettingsDialog->ui->overlayAlignmentCombo->setCurrentIndex(overlay["text_alignment"].toInt(1));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginTopSpin))
-        m_overlaySettingsDialog->ui->overlayMarginTopSpin->setValue(overlay["margin_top"].toInt(9));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginBottomSpin))
-        m_overlaySettingsDialog->ui->overlayMarginBottomSpin->setValue(overlay["margin_bottom"].toInt(9));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginLeftSpin))
-        m_overlaySettingsDialog->ui->overlayMarginLeftSpin->setValue(overlay["margin_left"].toInt(9));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginRightSpin))
-        m_overlaySettingsDialog->ui->overlayMarginRightSpin->setValue(overlay["margin_right"].toInt(9));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayFontFileEdit))
-        m_overlaySettingsDialog->ui->overlayFontFileEdit->setText(overlay["font_file"].toString());
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneXSpin))
-        m_overlaySettingsDialog->ui->overlayZoneXSpin->setValue(overlay["zone_x"].toDouble(0.5));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneYSpin))
-        m_overlaySettingsDialog->ui->overlayZoneYSpin->setValue(overlay["zone_y"].toDouble(0.88));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneWSpin))
-        m_overlaySettingsDialog->ui->overlayZoneWSpin->setValue(overlay["zone_w"].toDouble(0.8));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneHSpin))
-        m_overlaySettingsDialog->ui->overlayZoneHSpin->setValue(overlay["zone_h"].toDouble(0.5));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayShowOriginalCheck))
-        m_overlaySettingsDialog->ui->overlayShowOriginalCheck->setChecked(overlay["show_original"].toBool(false));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayShowSourceCheck))
-        m_overlaySettingsDialog->ui->overlayShowSourceCheck->setChecked(overlay["show_source"].toBool(false));
-    if (widgetChanged(m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck))
-        m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck->setChecked(overlay["show_translator_name"].toBool(false));
+    if (widgetChanged(ui->overlayMouseControlCheck))
+        ui->overlayMouseControlCheck->setChecked(overlay["mouse_control"].toBool(true));
+    m_overlaySettingsDialog->loadSettings(overlay);
 
     m_captureController->setOverlayMode(ui->outputModeOverlayRadio->isChecked());
     pushOverlayStyleToController();
-    m_overlayController->setShowOriginal(m_overlaySettingsDialog->ui->overlayShowOriginalCheck->isChecked());
-    m_overlayController->setShowSource(m_overlaySettingsDialog->ui->overlayShowSourceCheck->isChecked());
-    m_overlayController->setShowTranslatorName(m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck->isChecked());
+    pushOverlayUiState();
 
     QJsonObject processing = output["processing"].toObject();
     if (widgetChanged(ui->outputProcessedToggledBlur))
@@ -4392,107 +4364,6 @@ void MainWindow::syncHookControllerTargets()
 // overlay mode
 // ===============================================================
 
-void MainWindow::updateOverlayColorButton(QPushButton *button, const QColor &color)
-{
-    button->setStyleSheet(QString("background-color: %1;").arg(color.name(QColor::HexArgb)));
-}
-
-void MainWindow::pushOverlayStyleToController()
-{
-    float zoneX = (float)m_overlaySettingsDialog->ui->overlayZoneXSpin->value();
-    float zoneY = (float)m_overlaySettingsDialog->ui->overlayZoneYSpin->value();
-    float zoneW = (float)m_overlaySettingsDialog->ui->overlayZoneWSpin->value();
-    float zoneH = (float)m_overlaySettingsDialog->ui->overlayZoneHSpin->value();
-
-    if (m_overlaySettingsDialog->ui->overlayZoneModeCombo->currentIndex() == 0) {
-        const QRectF roi = m_opencv->normalizedRoi(m_lastFrame.width(), m_lastFrame.height());
-        if (!roi.isEmpty()) {
-            zoneX = (float)roi.center().x();
-            zoneY = (float)roi.bottom();
-            zoneW = (float)roi.width();
-            zoneH = (float)roi.height();
-        }
-    }
-
-    static const Qt::Alignment kAlignments[] = { Qt::AlignLeft, Qt::AlignHCenter, Qt::AlignRight };
-    const int alignIndex = qBound(0, m_overlaySettingsDialog->ui->overlayAlignmentCombo->currentIndex(), 2);
-
-    m_overlayController->setStyle(m_overlayTextColor, m_overlayBgColor,
-                                  (float)m_overlaySettingsDialog->ui->overlayFontSizeSpin->value(),
-                                  zoneX, zoneY, zoneW, zoneH,
-                                  m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio->isChecked(),
-                                  m_overlaySettingsDialog->ui->overlayCornerRadiusSpin->value(),
-                                  kAlignments[alignIndex],
-                                  m_overlaySettingsDialog->ui->overlayMarginTopSpin->value(),
-                                  m_overlaySettingsDialog->ui->overlayMarginBottomSpin->value(),
-                                  m_overlaySettingsDialog->ui->overlayMarginLeftSpin->value(),
-                                  m_overlaySettingsDialog->ui->overlayMarginRightSpin->value());
-
-    m_overlayController->setFontPath(m_overlaySettingsDialog->ui->overlayFontFileEdit->text());
-}
-
-void MainWindow::pickOverlayTextColor()
-{
-    QColor c = QColorDialog::getColor(m_overlayTextColor, this, tr("Text color"), QColorDialog::ShowAlphaChannel);
-    if (!c.isValid()) return;
-    m_overlayTextColor = c;
-    updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayTextColorButton, c);
-    m_overlaySettingsDialog->ui->overlayTextColorButton->setProperty("changed", true);
-    m_outputChanged = true;
-    ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(true);
-    pushOverlayStyleToController();
-}
-
-void MainWindow::pickOverlayBgColor()
-{
-    QColor c = QColorDialog::getColor(m_overlayBgColor, this, tr("Background color"), QColorDialog::ShowAlphaChannel);
-    if (!c.isValid()) return;
-    m_overlayBgColor = c;
-    updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayBgColorButton, c);
-    syncOverlayTransparencySlider();
-    m_overlaySettingsDialog->ui->overlayBgColorButton->setProperty("changed", true);
-    m_outputChanged = true;
-    ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(true);
-    pushOverlayStyleToController();
-}
-
-void MainWindow::onOverlayTransparencyChanged(int value)
-{
-    m_overlaySettingsDialog->ui->overlayTransparencyValueLabel->setText(QStringLiteral("%1%").arg(value));
-    m_overlayBgColor.setAlpha(qRound(value * 255.0 / 100.0));
-    updateOverlayColorButton(m_overlaySettingsDialog->ui->overlayBgColorButton, m_overlayBgColor);
-    m_overlaySettingsDialog->ui->overlayBgColorButton->setProperty("changed", true);
-    m_outputChanged = true;
-    ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(true);
-    pushOverlayStyleToController();
-}
-
-void MainWindow::syncOverlayTransparencySlider()
-{
-    const int pct = qRound(m_overlayBgColor.alpha() * 100.0 / 255.0);
-    const QSignalBlocker blocker(m_overlaySettingsDialog->ui->overlayTransparencySlider);
-    m_overlaySettingsDialog->ui->overlayTransparencySlider->setValue(pct);
-    m_overlaySettingsDialog->ui->overlayTransparencyValueLabel->setText(QStringLiteral("%1%").arg(pct));
-}
-
-void MainWindow::onOverlayZoneModeChanged(int index)
-{
-    const bool custom = (index != 0);
-    m_overlaySettingsDialog->ui->overlayZoneXSpin->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneXSlider->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneYSpin->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneYSlider->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneWSpin->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneWSlider->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneHSpin->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneHSlider->setEnabled(custom);
-    m_overlaySettingsDialog->ui->overlayZoneModeCombo->setProperty("changed", true);
-
-    m_outputChanged = true;
-    ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(true);
-    pushOverlayStyleToController();
-}
-
 void MainWindow::onOverlayInstallClicked()
 {
 #ifdef Q_OS_WIN
@@ -4839,12 +4710,22 @@ void MainWindow::openSpeedSettings()
     const int chosen = m_outputWindow->promptSpeed(storedFlushMs(target));
     if (chosen < 0) return; // cancelled
 
+    applyFlushMs(chosen);
+}
+
+void MainWindow::applyFlushMs(int flushMs)
+{
+    const QString pluginName = m_hookController->currentRunningPlugin();
+    const QString target = currentHookTargetKey();
+    if (pluginName.isEmpty() || target.isEmpty()) return;
+
     QJsonObject all = Config::getValue("plugin_flush_ms").toJsonObject();
-    all[target] = chosen;
+    all[target] = flushMs;
     Config::setValue("plugin_flush_ms", all);
     Config::save();
 
-    m_hookController->setPluginConfig(pluginName, buildPluginConfigJson(chosen, target));
+    m_hookController->setPluginConfig(pluginName, buildPluginConfigJson(flushMs, target));
+    pushOverlayUiState();
 }
 
 void MainWindow::updateSpeedButtonAvailability()
@@ -4886,29 +4767,51 @@ void MainWindow::updatePluginSettingsAvailability()
 
 void MainWindow::addPluginHooks(const QStringList &sources)
 {
-    const PluginManager::PluginInfo *info = findPlugin(m_hookController->currentRunningPlugin());
-    if (!info)
+    QString listKey, groups;
+    const QStringList entries = pluginHookEntries(sources, &listKey, &groups);
+    if (listKey.isEmpty())
         return;
 
-    QString listKey;
+    if (entries.isEmpty()) {
+        QMessageBox box(QMessageBox::Information, tr("Add to plugin hooks"),
+            tr("Only blocks of these groups can be added: %1. Blocks of other groups come from the "
+               "plugin's built-in hooks, which are already installed.").arg(groups),
+            QMessageBox::Ok, this);
+        box.setWindowFlag(Qt::WindowStaysOnTopHint);
+        box.exec();
+        return;
+    }
+
+    openPluginSettings();
+    if (auto *dialog = findChild<PluginSettingsDialog *>())
+        dialog->addListEntries(listKey, entries);
+}
+
+QStringList MainWindow::pluginHookEntries(const QStringList &sources, QString *listKey, QString *groups) const
+{
+    const PluginManager::PluginInfo *info = findPlugin(m_hookController->currentRunningPlugin());
+    if (!info)
+        return {};
+
     QJsonObject sourceMap;
     for (const QJsonValue &value : info->settings) {
         const QJsonObject entry = value.toObject();
         if (entry.value(QStringLiteral("source_map")).isObject()) {
-            listKey = entry.value(QStringLiteral("key")).toString();
+            *listKey = entry.value(QStringLiteral("key")).toString();
             sourceMap = entry.value(QStringLiteral("source_map")).toObject();
             break;
         }
     }
-    if (listKey.isEmpty())
-        return;
+    if (listKey->isEmpty())
+        return {};
+    *groups = sourceMap.keys().join(QStringLiteral(", "));
 
     QStringList entries;
     for (const QString &source : sources) {
         QString name = HookTextModel::displayLabel(source);
         if (name.startsWith(QStringLiteral("Hook:")))
             name.remove(0, 5);
-        
+
         name = name.section(QStringLiteral(" <- "), 0, 0);
 
         const int slash = name.indexOf(QLatin1Char('/'));
@@ -4921,20 +4824,178 @@ void MainWindow::addPluginHooks(const QStringList &sources)
         if (!entries.contains(hook))
             entries << hook;
     }
+    return entries;
+}
 
-    if (entries.isEmpty()) {
-        QMessageBox box(QMessageBox::Information, tr("Add to plugin hooks"),
-            tr("Only blocks of these groups can be added: %1. Blocks of other groups come from the "
-               "plugin's built-in hooks, which are already installed.").arg(sourceMap.keys().join(QStringLiteral(", "))),
-            QMessageBox::Ok, this);
-        box.setWindowFlag(Qt::WindowStaysOnTopHint);
-        box.exec();
+// ===============================================================
+//              The settings of the plugin, in the game
+// ===============================================================
+
+namespace {
+
+QString localizedText(const QJsonValue &value, const QString &fallback = QString())
+{
+    if (value.isString())
+        return value.toString();
+
+    if (!value.isObject())
+        return fallback;
+
+    const QJsonObject texts = value.toObject();
+    const QString language = Config::getValue("general").toJsonObject().value(QStringLiteral("language")).toString();
+    for (const QString &key : { language, language.section(QLatin1Char('_'), 0, 0), QStringLiteral("en") }) {
+        if (!key.isEmpty() && texts.contains(key))
+            return texts.value(key).toString();
+    }
+    return texts.isEmpty() ? fallback : texts.begin().value().toString();
+}
+
+// A setting's value as the text the game is sent: '0' / '1', or the lines
+QString settingText(const QString &type, const QJsonValue &value)
+{
+    if (type == QLatin1String("bool"))
+        return value.toBool(false) ? QStringLiteral("1") : QStringLiteral("0");
+
+    QStringList lines;
+    for (const QJsonValue &item : value.toArray()) {
+        lines << item.toString();
+    }
+    return lines.join(QLatin1Char('\n'));
+}
+
+QString cleaned(QString text)
+{
+    text.remove(QChar(AT_OVERLAY_HISTORY_SEPARATOR));
+    text.remove(QChar(AT_OVERLAY_HOOK_FIELD_SEPARATOR));
+    return text;
+}
+
+} // namespace
+
+void MainWindow::openOverlayPluginSettings(const QString &addKey, const QStringList &add)
+{
+    const QString pluginName = m_hookController->currentRunningPlugin();
+    const PluginManager::PluginInfo *info = findPlugin(pluginName);
+    const QString target = currentHookTargetKey();
+    if (!info || info->settings.isEmpty() || target.isEmpty())
         return;
+
+    const QJsonObject stored = storedPluginSettings(target);
+    const QString title = tr("%1 settings").arg(info->targetTitle.isEmpty() ? info->name : info->targetTitle);
+
+    QByteArray records = cleaned(title).toUtf8();
+    for (const QJsonValue &value : info->settings) {
+        const QJsonObject entry = value.toObject();
+        const QString key = entry.value(QStringLiteral("key")).toString();
+        const QString type = entry.value(QStringLiteral("type")).toString();
+        if (key.isEmpty() || (type != QLatin1String("bool") && type != QLatin1String("list")))
+            continue;
+
+        const QJsonValue defaultValue = entry.value(QStringLiteral("default"));
+        QString current = settingText(type, stored.contains(key) ? stored.value(key) : defaultValue);
+        if (key == addKey) {
+            QStringList lines = current.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            for (const QString &item : add) {
+                if (!lines.contains(item))
+                    lines << item;
+            }
+            current = lines.join(QLatin1Char('\n'));
+        }
+
+        QByteArray record;
+        const QByteArray sep(1, AT_OVERLAY_HOOK_FIELD_SEPARATOR);
+        record += key.toUtf8() + sep + type.toUtf8() + sep
+                + cleaned(localizedText(entry.value(QStringLiteral("label")), key)).toUtf8() + sep
+                + cleaned(localizedText(entry.value(QStringLiteral("hint")))).toUtf8() + sep
+                + cleaned(localizedText(entry.value(QStringLiteral("example")))).toUtf8() + sep
+                + cleaned(current).toUtf8() + sep
+                + cleaned(settingText(type, defaultValue)).toUtf8();
+
+        records.append(AT_OVERLAY_HISTORY_SEPARATOR);
+        records.append(record);
+    }
+    m_overlayController->showPluginSettings(AT_OVERLAY_PLUGIN_OPEN, records);
+}
+
+void MainWindow::applyOverlayPluginSettings(const QByteArray &text)
+{
+    const QString pluginName = m_hookController->currentRunningPlugin();
+    const PluginManager::PluginInfo *info = findPlugin(pluginName);
+    const QString target = currentHookTargetKey();
+    if (!info || target.isEmpty())
+        return;
+
+    QHash<QString, QString> types;
+    for (const QJsonValue &value : info->settings) {
+        const QJsonObject entry = value.toObject();
+        types.insert(entry.value(QStringLiteral("key")).toString(), entry.value(QStringLiteral("type")).toString());
     }
 
-    openPluginSettings();
-    if (auto *dialog = findChild<PluginSettingsDialog *>())
-        dialog->addListEntries(listKey, entries);
+    QJsonObject values;
+    for (const QByteArray &record : text.split(AT_OVERLAY_HISTORY_SEPARATOR)) {
+        const int sep = record.indexOf(AT_OVERLAY_HOOK_FIELD_SEPARATOR);
+        if (sep <= 0)
+            continue;
+
+        const QString key = QString::fromUtf8(record.left(sep));
+        const QString value = QString::fromUtf8(record.mid(sep + 1));
+        const QString type = types.value(key);
+        if (type == QLatin1String("bool")) {
+            values[key] = value == QLatin1String("1");
+        } else if (type == QLatin1String("list")) {
+            QJsonArray lines;
+            for (const QString &line : value.split(QLatin1Char('\n'))) {
+                if (!line.trimmed().isEmpty())
+                    lines.append(line.trimmed());
+            }
+            values[key] = lines;
+        }
+    }
+
+    QJsonObject all = Config::getValue("plugin_settings").toJsonObject();
+    all[target] = values;
+    Config::setValue("plugin_settings", all);
+    Config::save();
+
+    m_hookController->setPluginConfig(pluginName, buildPluginConfigJson(storedFlushMs(target), target));
+    m_hookController->manualInject();
+    m_overlayController->showPluginSettings(AT_OVERLAY_PLUGIN_CLOSE, QByteArray());
+}
+
+void MainWindow::overlayAddPluginHooks(const QStringList &sources)
+{
+    QString listKey, groups;
+    const QStringList entries = pluginHookEntries(sources, &listKey, &groups);
+    if (listKey.isEmpty())
+        return;
+
+    if (entries.isEmpty()) {
+        Log(Logger::Level::Info, tr("[Overlay] Only blocks of these groups can be added: %1. Blocks of "
+                                          "other groups come from the plugin's built-in hooks, which are "
+                                          "already installed.").arg(groups));
+        return;
+    }
+    openOverlayPluginSettings(listKey, entries);
+}
+
+void MainWindow::onOverlayTextEvent(int kind, const QByteArray &text)
+{
+    if (kind == AT_OVERLAY_TEXT_PLUGIN_APPLY) {
+        applyOverlayPluginSettings(text);
+    } else if (kind == AT_OVERLAY_TEXT_FONT_PATH) {
+        // The font the overlay's browse dialog chose: apply it the way AT_OVERLAY_CMD_SET_FONT
+        // from onOverlayCommand is applied, so that the font of the overlay, its combobox and the
+        // combobox of the app stay in sync
+        const QString path = QString::fromUtf8(text);
+        if (m_overlayController->applyAppearanceCommand(AT_OVERLAY_CMD_SET_FONT, 0, 0, 0, 0, path)) {
+            {
+                const QScopedValueRollback applying(m_applyingOverlaySettings, true);
+                m_overlaySettingsDialog->setAppearance(m_overlayController->appearance());
+            }
+            m_overlayController->saveAppearance(AT_OVERLAY_CMD_SET_FONT);
+            pushOverlayUiState();
+        }
+    }
 }
 
 void MainWindow::openPluginSettings()
@@ -5051,6 +5112,8 @@ void MainWindow::saveConfig()
             general["hotkey_toggle_output"] = ui->generalHotkeyToggleOutputEdit->keySequence().toString();
         if (widgetChanged(ui->generalHotkeyToggleOverlayEdit))
             general["hotkey_toggle_overlay"] = ui->generalHotkeyToggleOverlayEdit->keySequence().toString();
+        if (widgetChanged(ui->generalHotkeyEditOverlayEdit))
+            general["hotkey_edit_overlay"] = ui->generalHotkeyEditOverlayEdit->keySequence().toString();
         Config::setValue("general", general);
 
 #ifdef Q_OS_LINUX
@@ -5112,44 +5175,8 @@ void MainWindow::saveConfig()
             output["text_in_game_overlay"] = ui->outputTextInGameOverlay->isChecked();
 
         QJsonObject overlay = output.value("overlay").toObject();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayTextColorButton))
-            overlay["text_color"] = m_overlayTextColor.name(QColor::HexArgb);
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayBgColorButton))
-            overlay["bg_color"] = m_overlayBgColor.name(QColor::HexArgb);
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneModeCombo))
-            overlay["position_mode"] = m_overlaySettingsDialog->ui->overlayZoneModeCombo->currentIndex();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio))
-            overlay["font_size_auto"] = m_overlaySettingsDialog->ui->overlayFontSizeAutoRadio->isChecked();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayFontSizeSpin))
-            overlay["font_size"] = m_overlaySettingsDialog->ui->overlayFontSizeSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayCornerRadiusSpin))
-            overlay["corner_radius"] = m_overlaySettingsDialog->ui->overlayCornerRadiusSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayAlignmentCombo))
-            overlay["text_alignment"] = m_overlaySettingsDialog->ui->overlayAlignmentCombo->currentIndex();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginTopSpin))
-            overlay["margin_top"] = m_overlaySettingsDialog->ui->overlayMarginTopSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginBottomSpin))
-            overlay["margin_bottom"] = m_overlaySettingsDialog->ui->overlayMarginBottomSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginLeftSpin))
-            overlay["margin_left"] = m_overlaySettingsDialog->ui->overlayMarginLeftSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayMarginRightSpin))
-            overlay["margin_right"] = m_overlaySettingsDialog->ui->overlayMarginRightSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayFontFileEdit))
-            overlay["font_file"] = m_overlaySettingsDialog->ui->overlayFontFileEdit->text();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneXSpin))
-            overlay["zone_x"] = m_overlaySettingsDialog->ui->overlayZoneXSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneYSpin))
-            overlay["zone_y"] = m_overlaySettingsDialog->ui->overlayZoneYSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneWSpin))
-            overlay["zone_w"] = m_overlaySettingsDialog->ui->overlayZoneWSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayZoneHSpin))
-            overlay["zone_h"] = m_overlaySettingsDialog->ui->overlayZoneHSpin->value();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayShowOriginalCheck))
-            overlay["show_original"] = m_overlaySettingsDialog->ui->overlayShowOriginalCheck->isChecked();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayShowSourceCheck))
-            overlay["show_source"] = m_overlaySettingsDialog->ui->overlayShowSourceCheck->isChecked();
-        if (widgetChanged(m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck))
-            overlay["show_translator_name"] = m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck->isChecked();
+        if (widgetChanged(ui->overlayMouseControlCheck))
+            overlay["mouse_control"] = ui->overlayMouseControlCheck->isChecked();
         output["overlay"] = overlay;
 
         // Processing

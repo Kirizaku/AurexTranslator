@@ -29,6 +29,8 @@ public:
     explicit OpenCV(QObject *parent = nullptr);
     void setIsStopped(bool value) { m_stopped = value; }
     QRectF normalizedRoi(int frameWidth, int frameHeight) const;
+    QRectF normalizedIgnoreRoi(int frameWidth, int frameHeight) const;
+    QRect roiFromNormalized(const QRectF &fractions, int frameWidth, int frameHeight) const;
 
 signals:
     void currentOriginalFrame(const QImage &frame);
@@ -92,5 +94,6 @@ private:
         double offsetY;
     };
     static LetterboxTransform letterboxTransform(int frameWidth, int frameHeight);
+    static QRectF normalizedOf(const cv::Rect &rect, const LetterboxTransform &t, int frameWidth, int frameHeight);
 };
 #endif // OPENCV_H

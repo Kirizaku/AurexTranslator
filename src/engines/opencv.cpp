@@ -26,17 +26,23 @@ OpenCV::OpenCV(QObject *parent)
 
 QRectF OpenCV::normalizedRoi(int frameWidth, int frameHeight) const
 {
-    if (m_roi.width <= 0 || m_roi.height <= 0) return QRectF();
+    return normalizedOf(m_roi, letterboxTransform(frameWidth, frameHeight), frameWidth, frameHeight);
+}
 
+QRectF OpenCV::normalizedIgnoreRoi(int frameWidth, int frameHeight) const
+{
+    return normalizedOf(m_ignoreRoi, letterboxTransform(frameWidth, frameHeight), frameWidth, frameHeight);
+}
+
+QRect OpenCV::roiFromNormalized(const QRectF &fractions, int frameWidth, int frameHeight) const
+{
     const LetterboxTransform t = letterboxTransform(frameWidth, frameHeight);
-    if (t.scale <= 0.0) return QRectF();
+    if (t.scale <= 0.0) return QRect();
 
-    const double px = (m_roi.x - t.offsetX) / t.scale;
-    const double py = (m_roi.y - t.offsetY) / t.scale;
-    const double pw = m_roi.width / t.scale;
-    const double ph = m_roi.height / t.scale;
-
-    return QRectF(px / frameWidth, py / frameHeight, pw / frameWidth, ph / frameHeight);
+    return QRect(qRound(fractions.x() * frameWidth * t.scale + t.offsetX),
+                 qRound(fractions.y() * frameHeight * t.scale + t.offsetY),
+                 qRound(fractions.width() * frameWidth * t.scale),
+                 qRound(fractions.height() * frameHeight * t.scale));
 }
 
 void OpenCV::setCurrentRoi(QRect currentRect)
@@ -244,4 +250,16 @@ OpenCV::LetterboxTransform OpenCV::letterboxTransform(int frameWidth, int frameH
     const double dispHeight = frameHeight * scale;
 
     return { scale, (screenWidth - dispWidth) / 2.0, (screenHeight - dispHeight) / 2.0 };
+}
+
+QRectF OpenCV::normalizedOf(const cv::Rect &rect, const LetterboxTransform &t, int frameWidth, int frameHeight)
+{
+    if (rect.width <= 0 || rect.height <= 0 || t.scale <= 0.0) return QRectF();
+
+    const double px = (rect.x - t.offsetX) / t.scale;
+    const double py = (rect.y - t.offsetY) / t.scale;
+    const double pw = rect.width / t.scale;
+    const double ph = rect.height / t.scale;
+
+    return QRectF(px / frameWidth, py / frameHeight, pw / frameWidth, ph / frameHeight);
 }

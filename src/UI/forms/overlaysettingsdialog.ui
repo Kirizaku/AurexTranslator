@@ -86,16 +86,16 @@
      <item row="3" column="0">
       <widget class="QLabel" name="fontFileLabel">
        <property name="text">
-        <string>Font file</string>
+        <string>Font</string>
        </property>
       </widget>
      </item>
      <item row="3" column="1">
-      <layout class="QHBoxLayout" name="fontFileLayout" stretch="0,0">
+       <layout class="QHBoxLayout" name="fontFileLayout" stretch="1,0">
        <item>
-        <widget class="QLineEdit" name="overlayFontFileEdit">
+        <widget class="QComboBox" name="overlayFontCombo">
          <property name="placeholderText">
-          <string>Leave empty to use the built-in default</string>
+          <string>Search fonts</string>
          </property>
         </widget>
        </item>
@@ -400,6 +400,9 @@
        </item>
        <item>
         <widget class="QDoubleSpinBox" name="overlayZoneXSpin">
+         <property name="decimals">
+          <number>3</number>
+         </property>
          <property name="maximum">
           <double>1.000000000000000</double>
          </property>
@@ -440,6 +443,9 @@
        </item>
        <item>
         <widget class="QDoubleSpinBox" name="overlayZoneYSpin">
+         <property name="decimals">
+          <number>3</number>
+         </property>
          <property name="maximum">
           <double>1.000000000000000</double>
          </property>
@@ -480,6 +486,9 @@
        </item>
        <item>
         <widget class="QDoubleSpinBox" name="overlayZoneWSpin">
+         <property name="decimals">
+          <number>3</number>
+         </property>
          <property name="maximum">
           <double>1.000000000000000</double>
          </property>
@@ -520,6 +529,9 @@
        </item>
        <item>
         <widget class="QDoubleSpinBox" name="overlayZoneHSpin">
+         <property name="decimals">
+          <number>3</number>
+         </property>
          <property name="maximum">
           <double>1.000000000000000</double>
          </property>
@@ -536,7 +548,7 @@
      <item row="15" column="1">
       <widget class="QCheckBox" name="overlayVisibleCheck">
        <property name="text">
-        <string>Hide overlay</string>
+        <string>Hide translation window in game</string>
        </property>
        <property name="checked">
         <bool>false</bool>

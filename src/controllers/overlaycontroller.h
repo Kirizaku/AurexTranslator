@@ -19,9 +19,11 @@
 #define OVERLAYCONTROLLER_H
 
 #include <QObject>
+#include <QRectF>
 #include <QThread>
 
 #include "src/utils/pluginloader.h"
+#include "overlayappearance.h"
 
 class PluginInterface;
 class OverlayCaptureServer;
@@ -46,16 +48,31 @@ public:
     QString launcherPath() const;
 
     void setFrameCaptureAllowed(bool allowed);
-    void setShowOriginal(bool show);
-    void setShowSource(bool show);
-    void setShowTranslatorName(bool show);
+    const OverlayAppearance &appearance() const { return m_appearance; }
+    void setAppearance(const OverlayAppearance &appearance, const QRectF &zone);
+    bool applyAppearanceCommand(int command, float arg0, float arg1, float arg2, float arg3,
+                                const QString &fontPath);
+    void saveAppearance(int command);
+    void saveOverlaySettings(const QJsonObject &values);
 
-    void setStyle(const QColor &textColor, const QColor &bgColor, float fontSize,
-                  float zoneX, float zoneY, float zoneW, float zoneH, bool fontSizeAuto,
-                  int cornerRadius, Qt::Alignment align,
-                  int marginTop, int marginBottom, int marginLeft, int marginRight);
+    // Edit the panel in the game with the mouse. Asks the active game's hook for the mouse;
+    // interactChanged() tells what came of it
+    void setInteractive(bool on);
+    void acknowledgeSettings(quint32 pid, quint32 requestId);
+    bool isInteractive() const { return m_interactive; }
+    bool interactSupported() const { return m_interactSupported; }
 
-    void setFontPath(const QString &path);
+    // What the controls in the game show (AT_OVERLAY_UI_* flags, text output speed, history)
+    void setUiState(quint8 flags, quint16 speedMs, quint8 showFlags, quint16 fontIndex, quint8 historyLimit,
+                    quint8 editKeycode, quint8 editModifiers, quint8 menuScaleAuto,
+                    quint8 menuScalePercent, const QString &locale);
+    void setHistory(const QStringList &entries);
+    void setFonts(const QStringList &names);
+    void setHooks(int mode, int burstMs, quint32 orderVersion, const QByteArray &records);
+    void setOcrZones(const QRectF &zone, const QRectF &ignore);
+    void setIcons(const QByteArray &masks, int size);
+    void showPluginSettings(int kind, const QByteArray &records);
+
     void restorePersistedGames();
     void ensureKnownGamesLoaded();
 
@@ -75,11 +92,19 @@ public slots:
     bool isHiddenByHotkey() const { return m_hiddenByHotkey; }
     void setTranslationResult(const QString &source, const QString &translatorName, const QString &original, const QString &result);
     void setOriginalText(const QString &source, const QString &original, bool translationPending);
+    void clearTranslations();
     void clearResultsBySource(const QString &source);
     void clearResultsByTranslator(const QString &translatorName);
 
 signals:
     void selectedGameChanged(const QString &exe);
+    void interactiveChanged(bool interacting, int reason);
+    void interactSupportedChanged(bool supported);
+    void zoneEdited(float zoneX, float zoneY, float zoneW, float zoneH);
+    // A button of the controls in the game was pressed (AT_OVERLAY_CMD_*)
+    void commandReceived(int command, float arg0, float arg1, float arg2, float arg3, quint32 pid, quint32 requestId, bool persistSettings);
+    void textEventReceived(int kind, const QByteArray &text);
+
     void infoMessage(const QString &message);
     void hiddenChanged(bool hidden);
     void sourceDisconnected();
@@ -135,13 +160,14 @@ private:
         QString result;
     };
     QList<TranslationEntry> m_entries;
-    bool m_showOriginal = false;
-    bool m_showSource = false;
-    bool m_showTranslatorName = false;
+    OverlayAppearance m_appearance;
+    QRectF m_appearanceZone{0.5, 0.88, 0.8, 0.5};
 
     bool m_previewActive = false;
     bool m_textDisplayEnabled = false;
     bool m_hiddenByHotkey = false;
+    bool m_interactive = false;
+    bool m_interactSupported = false;
 };
 
 #endif // OVERLAYCONTROLLER_H

@@ -18,7 +18,13 @@
 #ifndef OVERLAYSETTINGSDIALOG_H
 #define OVERLAYSETTINGSDIALOG_H
 
+#include <QColor>
 #include <QDialog>
+#include <QRectF>
+
+struct OverlayAppearance;
+class QJsonObject;
+class FontCatalog;
 
 namespace Ui {
 class OverlaySettingsDialog;
@@ -31,15 +37,46 @@ public:
     explicit OverlaySettingsDialog(QWidget *parent = nullptr);
     ~OverlaySettingsDialog() override;
 
+    OverlayAppearance appearance() const;
+    void setAppearance(const OverlayAppearance &appearance);
+    void setFontCatalog(FontCatalog *catalog);
+    void loadSettings(const QJsonObject &settings);
+    int positionMode() const;
+    QRectF position() const;
+    void setCustomPosition(const QRectF &position);
+
     Ui::OverlaySettingsDialog *const ui;
 
 signals:
     void previewRequested();
     void previewFinished();
+    void styleChanged();
+    void fontPathChanged();
+    void showOptionsChanged();
+    void appearanceEditFinished(int command);
+    void positionEditFinished();
 
 protected:
     void showEvent(QShowEvent *event) override;
     void hideEvent(QHideEvent *event) override;
+
+private:
+    void setupAppearanceControls();
+    void populateFontCombo();
+    void selectFontPath(const QString &path);
+    void setTextColor(const QColor &color);
+    void setBackgroundColor(const QColor &color);
+    void onOverlayZoneModeChanged(int index);
+    void pickOverlayTextColor();
+    void pickOverlayBgColor();
+    void onOverlayTransparencyChanged(int value);
+    void syncOverlayTransparencySlider();
+    static void updateOverlayColorButton(class QPushButton *button, const QColor &color);
+
+    QColor m_textColor{255, 255, 255, 255};
+    QColor m_backgroundColor{0, 0, 0, 255};
+    FontCatalog *m_fontCatalog = nullptr;
+    QString m_fontPath;
 };
 
 #endif // OVERLAYSETTINGSDIALOG_H

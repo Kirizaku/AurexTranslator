@@ -58,6 +58,7 @@ endif()
 set(PROJECT_SOURCES
     src/main.cpp
     src/UI/mainwindow.cpp src/UI/mainwindow.h src/UI/forms/mainwindow.ui
+    src/UI/overlay/overlaysettings.cpp
     src/UI/textprocessingdelegates.h
     src/UI/screencastwindow.h src/UI/screencastwindow.cpp src/UI/forms/screencastwindow.ui
     src/UI/textoutputwindow.h src/UI/textoutputwindow.cpp src/UI/forms/textoutputwindow.ui
@@ -85,8 +86,10 @@ set(PROJECT_SOURCES
     src/screencasts/overlay-capture/screencast-overlay.h src/screencasts/overlay-capture/screencast-overlay.cpp
     src/controllers/ocrcontroller.h src/controllers/ocrcontroller.cpp
     src/controllers/hookcontroller.h src/controllers/hookcontroller.cpp
-    src/controllers/overlaycontroller.h src/controllers/overlaycontroller.cpp
+    src/controllers/overlayappearance.h src/controllers/overlaycontroller.h src/controllers/overlaycontroller.cpp
     src/controllers/overlaycaptureserver.h src/controllers/overlaycaptureserver.cpp
+    src/controllers/overlayhookbridge.h src/controllers/overlayhookbridge.cpp
+    src/controllers/overlayicons.h src/controllers/overlayicons.cpp
     src/controllers/clipboardcontroller.h src/controllers/clipboardcontroller.cpp
     src/controllers/pythoncontroller.h src/controllers/pythoncontroller.cpp
 
@@ -105,6 +108,7 @@ set(PROJECT_SOURCES
     src/utils/config.cpp src/utils/config.h
     src/utils/logger.cpp src/utils/logger.h
     src/utils/hotkeys.cpp src/utils/hotkeys.h
+    src/utils/fontcatalog.cpp src/utils/fontcatalog.h
     src/utils/pythonenv.cpp src/utils/pythonenv.h
     src/utils/plugininterface.h
     src/utils/pluginloader.cpp src/utils/pluginloader.h

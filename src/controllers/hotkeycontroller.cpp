@@ -68,6 +68,10 @@ void HotkeyController::initialize(Mode mode)
         m_toggleOverlayHotKey = new HotKeys(this);
         connect(m_toggleOverlayHotKey, &HotKeys::activated,
                 this, &HotkeyController::toggleOverlayTriggered);
+
+        m_editOverlayHotKey = new HotKeys(this);
+        connect(m_editOverlayHotKey, &HotKeys::activated,
+                this, &HotkeyController::editOverlayTriggered);
     }
 #ifdef Q_OS_LINUX
     else {
@@ -124,6 +128,18 @@ void HotkeyController::setToggleOverlayShortcut(const QKeySequence &seq)
     if (m_toggleOverlayHotKey) m_toggleOverlayHotKey->setShortcut(seq);
 }
 
+void HotkeyController::setEditOverlayShortcut(const QKeySequence &seq)
+{
+    if (m_editOverlayHotKey) m_editOverlayHotKey->setShortcut(seq);
+}
+
+QPair<quint32, quint32> HotkeyController::editOverlayNativeShortcut() const
+{
+    if (!m_editOverlayHotKey || m_mode != X11) return {};
+    const auto shortcut = m_editOverlayHotKey->nativeShortcut();
+    return shortcut.isValid() ? qMakePair(shortcut.key, shortcut.modifier) : QPair<quint32, quint32>{};
+}
+
 void HotkeyController::onPortalActivated(const QString &shortcutId)
 {
     if (shortcutId == QStringLiteral("CaptureRegion")) {
@@ -144,5 +160,7 @@ void HotkeyController::onPortalActivated(const QString &shortcutId)
         emit toggleOutputWindowTriggered();
     } else if (shortcutId == QStringLiteral("ToggleOverlay")) {
         emit toggleOverlayTriggered();
+    } else if (shortcutId == QStringLiteral("EditOverlay")) {
+        emit editOverlayTriggered();
     }
 }

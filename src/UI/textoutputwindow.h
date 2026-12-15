@@ -52,6 +52,7 @@ public:
     static constexpr int kDefaultFlushMs = 350;
 
     int promptSpeed(int current);
+    HookTextModel *hookModel() const { return m_hookModel; }
 
     void setTranslationResult(const QString &source, const QString &translatorName, const QString &original, const QString &result);
     void setOriginalText(const QString &source, const QString &original, bool translationPending);
@@ -61,6 +62,16 @@ public:
     void clearResultsByTranslator(const QString &translatorName);
     void clearAllResultsByTranslator();
     void loadConfig();
+
+    // What the controls drawn in the game show: the state of this window's buttons (AT_OVERLAY_UI_*)
+    quint8 uiFlags() const;
+    QStringList history() const;
+    int historyLimit() const;
+    void setHistoryLimit(int limit);
+
+    void copyText();
+    void clearTranslations();
+    void retranslate();
 
     // Hook
     void setHookTarget(const QString &targetKey);
@@ -75,6 +86,9 @@ public:
     void beginHookBatch(const QStringList &expected);
 
 signals:
+    void uiStateChanged();
+    void translationsCleared();
+    void historyChanged(const QStringList &entries);
     void selectNewRegionRequested();
     void selectNewInnerRegionRequested();
     void retranslateRequested();
@@ -187,6 +201,8 @@ private:
     bool m_speedButtonEligible = false;
     bool m_speechEnabled = false;
     bool m_speechBusy = false;
+    bool m_pluginSettingsAvailable = false;
+    bool m_pluginHooksAvailable = false;
     void updateSpeakLastButton();
 
     // Multi-text hook

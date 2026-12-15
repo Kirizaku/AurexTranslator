@@ -1,5 +1,5 @@
 /******************************************************************************
-    Copyright (C) 2025 by Daniil Nabiulin
+    Copyright (C) 2025-2026 by Daniil Nabiulin
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -100,7 +100,8 @@ void PortalHotkeys::bindShortcuts()
         { QStringLiteral("SpeakText"), { { QStringLiteral("description"), QStringLiteral("Speak the Last Text") } } },
         { QStringLiteral("StopSpeech"), { { QStringLiteral("description"), QStringLiteral("Stop Speaking") } } },
         { QStringLiteral("ToggleOutputWindow"), { { QStringLiteral("description"), QStringLiteral("Show/Hide Translation Window") } } },
-        { QStringLiteral("ToggleOverlay"), { { QStringLiteral("description"), QStringLiteral("Show/Hide In-game Overlay") } } }
+        { QStringLiteral("ToggleOverlay"), { { QStringLiteral("description"), QCoreApplication::translate("MainWindow", "Show/Hide translation window in game") } } },
+        { QStringLiteral("EditOverlay"), { { QStringLiteral("description"), QCoreApplication::translate("MainWindow", "Open/Close overlay menu") } } }
     };
 
     auto reply = m_portalShortcuts->BindShortcuts(m_globalShortcutsSession, shortcuts, 0, {{ "handle_token", QString("hk%1").arg(m_requestTokenCounter += 1) }} );

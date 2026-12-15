@@ -20,6 +20,7 @@
 
 #include <QObject>
 #include <QKeySequence>
+#include <QPair>
 
 class HotKeys;
 #ifdef Q_OS_LINUX
@@ -48,6 +49,8 @@ public:
     void setStopSpeechShortcut(const QKeySequence &seq);
     void setToggleOutputWindowShortcut(const QKeySequence &seq);
     void setToggleOverlayShortcut(const QKeySequence &seq);
+    void setEditOverlayShortcut(const QKeySequence &seq);
+    QPair<quint32, quint32> editOverlayNativeShortcut() const;
 
     Mode mode() const { return m_mode; }
 
@@ -61,6 +64,7 @@ signals:
     void stopSpeechTriggered();
     void toggleOutputWindowTriggered();
     void toggleOverlayTriggered();
+    void editOverlayTriggered();
 
 private slots:
     void onPortalActivated(const QString &shortcutId);
@@ -79,6 +83,7 @@ private:
     HotKeys *m_stopSpeechHotKey = nullptr;
     HotKeys *m_toggleOutputWindowHotKey = nullptr;
     HotKeys *m_toggleOverlayHotKey = nullptr;
+    HotKeys *m_editOverlayHotKey = nullptr;
 
 #ifdef Q_OS_LINUX
     // Portal backend

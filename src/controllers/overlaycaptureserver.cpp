@@ -35,6 +35,7 @@
 #include <GL/glext.h>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/eventfd.h>
 #include <semaphore.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -44,11 +45,32 @@
 #endif
 
 OverlayCaptureServer::OverlayCaptureServer(QObject *parent)
-    : QObject(parent) {}
+    : QObject(parent)
+{
+#ifdef Q_OS_LINUX
+    m_wakeFd = eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+#endif
+}
 
 OverlayCaptureServer::~OverlayCaptureServer()
 {
     stop();
+#ifdef Q_OS_LINUX
+    if (m_wakeFd >= 0)
+        close(m_wakeFd);
+#endif
+}
+
+void OverlayCaptureServer::wakeServer()
+{
+#ifdef Q_OS_LINUX
+    if (m_wakeFd < 0)
+        return;
+    int result;
+    do {
+        result = eventfd_write(m_wakeFd, 1);
+    } while (result < 0 && errno == EINTR);
+#endif
 }
 
 void OverlayCaptureServer::setActive(bool active)
@@ -81,6 +103,7 @@ void OverlayCaptureServer::setText(const QString &source, const QString &text, b
         m_textVisible = visible;
     }
     m_textDirty = true;
+    wakeServer();
 }
 
 void OverlayCaptureServer::setStyle(const QColor &textColor, const QColor &bgColor, float fontSize,
@@ -90,6 +113,13 @@ void OverlayCaptureServer::setStyle(const QColor &textColor, const QColor &bgCol
 {
     {
         QMutexLocker lk(&m_styleLock);
+        if (m_textColor == textColor && m_bgColor == bgColor && m_fontSize == fontSize &&
+            m_zoneX == zoneX && m_zoneY == zoneY && m_zoneW == zoneW && m_zoneH == zoneH &&
+            m_fontSizeAuto == fontSizeAuto && m_cornerRadius == cornerRadius && m_align == align &&
+            m_marginTop == marginTop && m_marginBottom == marginBottom &&
+            m_marginLeft == marginLeft && m_marginRight == marginRight)
+            return;
+
         m_textColor = textColor;
         m_bgColor = bgColor;
         m_fontSize = fontSize;
@@ -101,15 +131,184 @@ void OverlayCaptureServer::setStyle(const QColor &textColor, const QColor &bgCol
         m_marginLeft = marginLeft; m_marginRight = marginRight;
     }
     m_styleDirty = true;
+    wakeServer();
 }
 
 void OverlayCaptureServer::setFontPath(const QString &path)
 {
     {
         QMutexLocker lk(&m_fontLock);
-        m_fontPath = path.toUtf8().left(CAPTURE_FONT_PATH_MAX);
+        const QByteArray fontPath = path.toUtf8().left(CAPTURE_FONT_PATH_MAX);
+        if (m_fontPath == fontPath)
+            return;
+        m_fontPath = fontPath;
     }
     m_fontDirty = true;
+    wakeServer();
+}
+
+void OverlayCaptureServer::setInteract(bool on)
+{
+    m_interactWanted = on;
+    m_interactDirty = true;
+}
+
+void OverlayCaptureServer::setUiState(quint8 flags, quint16 speedMs, quint8 showFlags, quint16 fontIndex, quint8 historyLimit,
+                                      quint8 editKeycode, quint8 editModifiers, quint8 menuScaleAuto,
+                                      quint8 menuScalePercent, const QString &locale)
+{
+    const bool sameFlags = m_uiFlags.exchange(flags) == flags;
+    const bool sameSpeed = m_uiSpeedMs.exchange(speedMs) == speedMs;
+    const bool sameShow = m_uiShowFlags.exchange(showFlags) == showFlags;
+    const bool sameFont = m_uiFontIndex.exchange(fontIndex) == fontIndex;
+    const bool sameLimit = m_uiHistoryLimit.exchange(historyLimit) == historyLimit;
+    const bool sameMenuScaleAuto = m_uiMenuScaleAuto.exchange(menuScaleAuto) == menuScaleAuto;
+    const bool sameMenuScalePercent = m_uiMenuScalePercent.exchange(menuScalePercent) == menuScalePercent;
+    const quint16 shortcut = quint16(editKeycode) | (quint16(editModifiers) << 8);
+    const bool sameShortcut = m_uiEditShortcut.exchange(shortcut) == shortcut;
+    const QByteArray localeBytes = locale.toUtf8().left(15);
+    bool sameLocale;
+    {
+        QMutexLocker lk(&m_uiLocaleLock);
+        sameLocale = m_uiLocale == localeBytes;
+        if (!sameLocale)
+            m_uiLocale = localeBytes;
+    }
+    const bool same = sameFlags && sameSpeed && sameShow && sameFont && sameLimit && sameMenuScaleAuto &&
+                      sameMenuScalePercent && sameShortcut && sameLocale;
+    if (!same) {
+        m_uiDirty = true;
+        wakeServer();
+    }
+}
+
+void OverlayCaptureServer::setFonts(const QStringList &names)
+{
+    QByteArray joined;
+    for (const QString &name : names) {
+        QByteArray entry = name.toUtf8();
+        const qsizetype need = entry.size() + (joined.isEmpty() ? 0 : 1);
+        if (joined.size() + need > CAPTURE_FONTS_TEXT_MAX) {
+            break;
+        }
+        if (!joined.isEmpty()) {
+            joined.append(AT_OVERLAY_HISTORY_SEPARATOR);
+        }
+        joined.append(entry);
+    }
+    {
+        QMutexLocker lk(&m_fontsLock);
+        if (m_fonts == joined)
+            return;
+
+        m_fonts = joined;
+    }
+    m_fontsDirty = true;
+}
+
+void OverlayCaptureServer::setHooks(int mode, int burstMs, quint32 orderVersion, const QByteArray &records)
+{
+    capture_hooks_data hdr{};
+    hdr.type = CAPTURE_HOOKS_DATA_TYPE;
+    hdr.mode = (uint8_t)qBound(0, mode, 255);
+    hdr.burst_ms = (uint16_t)qBound(0, burstMs, 65535);
+    hdr.order_version = orderVersion;
+    hdr.text_len = (uint32_t)qMin<qsizetype>(records.size(), CAPTURE_HOOKS_TEXT_MAX);
+
+    QByteArray message((const char*)&hdr, CAPTURE_HOOKS_DATA_HEADER_SIZE);
+    message.append(records.constData(), hdr.text_len);
+    {
+        QMutexLocker lk(&m_hooksLock);
+        if (m_hooksData == message)
+            return;
+
+        m_hooksData = message;
+    }
+    m_hooksDirty = true;
+    wakeServer();
+}
+
+void OverlayCaptureServer::setOcrZones(const QRectF &zone, const QRectF &ignore)
+{
+    capture_ocr_data msg{};
+    msg.type = CAPTURE_OCR_DATA_TYPE;
+    if (!zone.isNull()) {
+        msg.flags |= AT_OVERLAY_OCR_HAS_ZONE;
+        msg.zone[0] = float(zone.x()); msg.zone[1] = float(zone.y());
+        msg.zone[2] = float(zone.width()); msg.zone[3] = float(zone.height());
+    }
+    if (!ignore.isNull()) {
+        msg.flags |= AT_OVERLAY_OCR_HAS_IGNORE;
+        msg.ignore[0] = float(ignore.x()); msg.ignore[1] = float(ignore.y());
+        msg.ignore[2] = float(ignore.width()); msg.ignore[3] = float(ignore.height());
+    }
+
+    const QByteArray message((const char*)&msg, sizeof(msg));
+    {
+        QMutexLocker lk(&m_ocrLock);
+        if (m_ocrData == message)
+            return;
+
+        m_ocrData = message;
+    }
+    m_ocrDirty = true;
+}
+
+void OverlayCaptureServer::setIcons(const QByteArray &masks, int size)
+{
+    capture_icons_data hdr{};
+    hdr.type = CAPTURE_ICONS_DATA_TYPE;
+    hdr.size = (uint8_t)size;
+    hdr.count = (uint8_t)(size > 0 ? masks.size() / (size * size) : 0);
+    hdr.data_len = (uint32_t)masks.size();
+    if (hdr.data_len > CAPTURE_ICONS_DATA_MAX)
+        return;
+
+    QByteArray message((const char*)&hdr, CAPTURE_ICONS_DATA_HEADER_SIZE);
+    message.append(masks);
+    {
+        QMutexLocker lk(&m_iconsLock);
+        m_iconsData = message;
+    }
+    m_iconsDirty = true;
+}
+
+void OverlayCaptureServer::showPluginSettings(int kind, const QByteArray &records)
+{
+    capture_plugin_data hdr{};
+    hdr.type = CAPTURE_PLUGIN_DATA_TYPE;
+    hdr.kind = (uint8_t)kind;
+    hdr.text_len = (uint32_t)qMin<qsizetype>(records.size(), CAPTURE_PLUGIN_TEXT_MAX);
+
+    QByteArray message((const char*)&hdr, CAPTURE_PLUGIN_DATA_HEADER_SIZE);
+    message.append(records.constData(), hdr.text_len);
+    {
+        QMutexLocker lk(&m_pluginLock);
+        m_pluginData = message;
+    }
+    m_pluginDirty = true;
+}
+
+void OverlayCaptureServer::setHistory(const QStringList &entries)
+{
+    QByteArray joined;
+    for (int i = entries.size() - 1; i >= 0; --i) {
+        QByteArray entry = entries.at(i).toUtf8();
+        const qsizetype need = entry.size() + (joined.isEmpty() ? 0 : 1);
+        if (joined.size() + need > CAPTURE_HISTORY_TEXT_MAX)
+            break;
+        if (!joined.isEmpty())
+            joined.prepend(AT_OVERLAY_HISTORY_SEPARATOR);
+        joined.prepend(entry);
+    }
+    {
+        QMutexLocker lk(&m_historyLock);
+        if (m_history == joined)
+            return;
+
+        m_history = joined;
+    }
+    m_historyDirty = true;
 }
 
 void OverlayCaptureServer::setActiveClient(const QString &exe, quint32 pid)
@@ -125,6 +324,7 @@ void OverlayCaptureServer::setActiveClient(const QString &exe, quint32 pid)
 void OverlayCaptureServer::stop()
 {
     m_running = false;
+    wakeServer();
 }
 
 // ===============================================================
@@ -141,6 +341,8 @@ OverlayCaptureServer::ClientSession OverlayCaptureServer::sessionFromHello(qintp
         std::memcpy(exe, hello.exe, sizeof(hello.exe));
         session.exe = QString::fromUtf8(exe);
         session.pid = hello.pid;
+        session.proto = hello.proto;
+        session.caps = hello.caps;
     }
     return session;
 }
@@ -160,6 +362,12 @@ void OverlayCaptureServer::enqueue(int index, MessageKind kind, QByteArray data)
     auto it = session.outbox.begin();
     if (it != session.outbox.end() && session.frontOffset > 0) ++it;
 
+    if (kind != MessageKind::SettingsAck) {
+        for (auto queued = it; queued != session.outbox.end(); ++queued) {
+            if (queued->kind == MessageKind::SettingsAck)
+                it = queued + 1;
+        }
+    }
     while (it != session.outbox.end()) {
         if (it->kind == kind) it = session.outbox.erase(it);
         else ++it;
@@ -266,6 +474,197 @@ void OverlayCaptureServer::sendStyle(int index)
     enqueue(index, MessageKind::Style, QByteArray((const char*)&msg, sizeof(msg)));
 }
 
+void OverlayCaptureServer::sendInteract(int index, bool on)
+{
+    capture_interact_data msg{};
+    msg.type = CAPTURE_INTERACT_DATA_TYPE;
+    msg.on = on ? 1 : 0;
+    enqueue(index, MessageKind::Interact, QByteArray((const char*)&msg, sizeof(msg)));
+}
+
+void OverlayCaptureServer::sendUi(int index)
+{
+    capture_ui_data msg{};
+    msg.type = CAPTURE_UI_DATA_TYPE;
+    msg.flags = m_uiFlags;
+    msg.speed_ms = m_uiSpeedMs;
+    msg.show_flags = m_uiShowFlags;
+    msg.font_index = m_uiFontIndex;
+    msg.history_limit = m_uiHistoryLimit;
+    msg.menu_scale_auto = m_uiMenuScaleAuto;
+    msg.menu_scale_percent = m_uiMenuScalePercent;
+    const quint16 shortcut = m_uiEditShortcut.load();
+    msg.edit_keycode = shortcut & 0xff;
+    msg.edit_modifiers = shortcut >> 8;
+    {
+        QMutexLocker lk(&m_uiLocaleLock);
+        std::memcpy(msg.locale, m_uiLocale.constData(), size_t(m_uiLocale.size()));
+    }
+    enqueue(index, MessageKind::Ui, QByteArray((const char*)&msg, sizeof(msg)));
+}
+
+void OverlayCaptureServer::sendHistory(int index)
+{
+    QByteArray text;
+    {
+        QMutexLocker lk(&m_historyLock);
+        text = m_history;
+    }
+    capture_history_data hdr{};
+    hdr.type = CAPTURE_HISTORY_DATA_TYPE;
+    hdr.text_len = (uint32_t)text.size();
+
+    QByteArray buf((const char*)&hdr, CAPTURE_HISTORY_DATA_HEADER_SIZE);
+    buf.append(text);
+    enqueue(index, MessageKind::History, std::move(buf));
+}
+
+void OverlayCaptureServer::sendHooks(int index)
+{
+    QByteArray message;
+    {
+        QMutexLocker lk(&m_hooksLock);
+        message = m_hooksData;
+    }
+    if (message.isEmpty())
+        return;
+
+    enqueue(index, MessageKind::Hooks, std::move(message));
+}
+
+void OverlayCaptureServer::sendOcr(int index)
+{
+    QByteArray message;
+    {
+        QMutexLocker lk(&m_ocrLock);
+        message = m_ocrData;
+    }
+    if (message.isEmpty())
+        return;
+
+    enqueue(index, MessageKind::Ocr, std::move(message));
+}
+
+void OverlayCaptureServer::sendIcons(int index)
+{
+    QByteArray message;
+    {
+        QMutexLocker lk(&m_iconsLock);
+        message = m_iconsData;
+    }
+    if (message.isEmpty())
+        return;
+
+    enqueue(index, MessageKind::Icons, std::move(message));
+}
+
+void OverlayCaptureServer::sendPlugin(int index)
+{
+    QByteArray message;
+    {
+        QMutexLocker lk(&m_pluginLock);
+        message = m_pluginData;
+    }
+    if (!message.isEmpty())
+        enqueue(index, MessageKind::Plugin, std::move(message));
+}
+
+void OverlayCaptureServer::sendFonts(int index)
+{
+    QByteArray text;
+    {
+        QMutexLocker lk(&m_fontsLock);
+        text = m_fonts;
+    }
+    capture_fonts_data hdr{};
+    hdr.type = CAPTURE_FONTS_DATA_TYPE;
+    hdr.text_len = (uint32_t)text.size();
+
+    QByteArray buf((const char*)&hdr, CAPTURE_FONTS_DATA_HEADER_SIZE);
+    buf.append(text);
+    enqueue(index, MessageKind::Fonts, std::move(buf));
+}
+
+bool OverlayCaptureServer::supportsInteract(int index) const
+{
+    return index >= 0 && index < (int)m_sessions.size() &&
+           m_sessions[index].proto >= AT_OVERLAY_PROTO_VERSION &&
+           (m_sessions[index].caps & AT_OVERLAY_CAP_INTERACT) != 0;
+}
+
+bool OverlayCaptureServer::supportsUi(int index) const
+{
+    return index >= 0 && index < (int)m_sessions.size() &&
+           m_sessions[index].proto >= AT_OVERLAY_PROTO_VERSION &&
+           (m_sessions[index].caps & AT_OVERLAY_CAP_UI) != 0;
+}
+
+void OverlayCaptureServer::endInteract(int reason)
+{
+    if (m_interactWanted.exchange(false) || reason != AT_OVERLAY_INTERACT_NONE)
+        emit interactChanged(false, reason == AT_OVERLAY_INTERACT_NONE
+                                        ? AT_OVERLAY_INTERACT_CLOSED : reason);
+}
+
+// What the hook says: whole messages of CAPTURE_EVENT_DATA_SIZE bytes
+void OverlayCaptureServer::consumeEvents(int index, const char *data, qsizetype size)
+{
+    ClientSession &session = m_sessions[index];
+    session.rx.append(data, size);
+
+    while (!session.rx.isEmpty()) {
+        if (uint8_t(session.rx.at(0)) == CAPTURE_TEXT_EVENT_TYPE) {
+            if (session.rx.size() < CAPTURE_TEXT_EVENT_HEADER_SIZE)
+                break;
+            capture_text_event header;
+            std::memcpy(&header, session.rx.constData(), sizeof(header));
+            if (header.text_len > CAPTURE_TEXT_EVENT_MAX) {
+                Log(Logger::Level::Warning, QString("[Overlay] A message of %1 bytes from %2 is too large, dropping the connection").arg(header.text_len).arg(session.exe));
+                session.dead = true;
+                return;
+            }
+            const qsizetype total = CAPTURE_TEXT_EVENT_HEADER_SIZE + qsizetype(header.text_len);
+            if (session.rx.size() < total)
+                break;
+            const QByteArray text = session.rx.mid(CAPTURE_TEXT_EVENT_HEADER_SIZE, header.text_len);
+            session.rx.remove(0, total);
+            if (index == m_activeIndex)
+                emit textEventReceived(header.kind, text);
+            continue;
+        }
+
+        if (session.rx.size() < CAPTURE_EVENT_DATA_SIZE)
+            break;
+        capture_event_data ev;
+        std::memcpy(&ev, session.rx.constData(), sizeof(ev));
+        session.rx.remove(0, CAPTURE_EVENT_DATA_SIZE);
+
+        if (ev.type != CAPTURE_EVENT_DATA_TYPE) {
+            Log(Logger::Level::Warning, QString("[Overlay] Unknown message type %1 from %2, dropping it").arg(ev.type).arg(session.exe));
+            session.dead = true;
+            return;
+        }
+        if (index != m_activeIndex) continue; // Ignore events from inactive games
+
+        if (ev.kind == AT_OVERLAY_EVENT_INTERACT) {
+            if (ev.interacting) {
+                emit interactChanged(true, AT_OVERLAY_INTERACT_NONE);
+            } else if (ev.reason == AT_OVERLAY_INTERACT_CLOSED || ev.reason == AT_OVERLAY_INTERACT_NO_WINDOW) {
+                // End the request if editing closed or the game window is unavailable
+                m_interactWanted = false;
+                emit interactChanged(false, ev.reason);
+            } else {
+                // Report the current state and leave the editing request active
+                emit interactChanged(false, ev.reason);
+            }
+        } else if (ev.kind == AT_OVERLAY_EVENT_ZONE) {
+            emit zoneEdited(ev.zone_x, ev.zone_y, ev.zone_w, ev.zone_h);
+        } else if (ev.kind == AT_OVERLAY_EVENT_COMMAND) {
+            emit commandReceived(ev.reason, ev.zone_x, ev.zone_y, ev.zone_w, ev.zone_h, session.pid, ev.request_id, ev.persist_settings == 1);
+        }
+    }
+}
+
 void OverlayCaptureServer::sendFont(int index)
 {
     QByteArray path;
@@ -298,11 +697,20 @@ void OverlayCaptureServer::addSession(const ClientSession &session)
 #endif
             closeConnection(m_sessions[i].conn);
             m_sessions[i].conn = session.conn;
+            m_sessions[i].proto = session.proto;
+            m_sessions[i].caps = session.caps;
+            m_sessions[i].rx.clear();
             m_sessions[i].outbox.clear();
             m_sessions[i].frontOffset = 0;
             m_sessions[i].dead = false;
             m_sessions[i].gpuFallbackRequested = false;
             if (i == m_activeIndex) {
+                endInteract(AT_OVERLAY_INTERACT_NONE); // a hook that came back starts from the game's mouse
+                const bool supported = supportsInteract(i);
+                if (supported != m_interactSupported) {
+                    m_interactSupported = supported;
+                    emit interactSupportedChanged(supported);
+                }
                 pushAllTo(i);
             }
             emitClientList();
@@ -321,6 +729,13 @@ void OverlayCaptureServer::removeSession(int index)
 #ifdef Q_OS_LINUX
     releaseGpuTexture(m_sessions[index]);
 #endif
+    if (index == m_activeIndex) {
+        endInteract(AT_OVERLAY_INTERACT_NONE);
+        if (m_interactSupported) {
+            m_interactSupported = false;
+            emit interactSupportedChanged(false);
+        }
+    }
     closeConnection(m_sessions[index].conn);
     m_sessions.erase(m_sessions.begin() + index);
 
@@ -339,11 +754,18 @@ void OverlayCaptureServer::activate(int index)
     if (index == m_activeIndex) return;
 
     if (m_activeIndex >= 0) {
+        if (supportsInteract(m_activeIndex)) sendInteract(m_activeIndex, false);
         sendHideText(m_activeIndex);
         sendControl(m_activeIndex, false, false);
     }
+    endInteract(AT_OVERLAY_INTERACT_NONE);
 
     m_activeIndex = index;
+    const bool supported = supportsInteract(index);
+    if (supported != m_interactSupported) {
+        m_interactSupported = supported;
+        emit interactSupportedChanged(supported);
+    }
     if (index < 0) {
         emit activeClientChanged(QString(), 0);
         return;
@@ -359,6 +781,14 @@ void OverlayCaptureServer::pushAllTo(int index)
     sendFont(index);
     sendText(index);
     requestForcedCpuFallback(index);
+    if (supportsUi(index)) {
+        sendUi(index);
+        sendHistory(index);
+        sendFonts(index);
+        sendHooks(index);
+        sendOcr(index);
+        sendIcons(index);
+    }
 }
 
 void OverlayCaptureServer::applySwitchRequest(bool sessionsChanged)
@@ -392,9 +822,17 @@ void OverlayCaptureServer::applySwitchRequest(bool sessionsChanged)
     activate(matchingGame);
 }
 
+void OverlayCaptureServer::acknowledgeSettings(quint32 pid, quint32 requestId)
+{
+    m_settingsAck.store((quint64(pid) << 32) | requestId);
+    wakeServer();
+}
+
 void OverlayCaptureServer::pushDirtyState()
 {
     if (m_activeIndex < 0) return;
+
+    const quint64 settingsAck = m_settingsAck.exchange(0);
 
     if (m_controlDirty.exchange(false)) {
         sendControl(m_activeIndex, m_active, m_allowFrameCapture);
@@ -403,6 +841,32 @@ void OverlayCaptureServer::pushDirtyState()
     if (m_styleDirty.exchange(false)) sendStyle(m_activeIndex);
     if (m_fontDirty.exchange(false)) sendFont(m_activeIndex);
     if (m_textDirty.exchange(false)) sendText(m_activeIndex);
+    if (supportsUi(m_activeIndex)) {
+        if (m_uiDirty.exchange(false)) sendUi(m_activeIndex);
+        if (m_historyDirty.exchange(false)) sendHistory(m_activeIndex);
+        if (m_fontsDirty.exchange(false)) sendFonts(m_activeIndex);
+        if (m_hooksDirty.exchange(false)) sendHooks(m_activeIndex);
+        if (m_ocrDirty.exchange(false)) sendOcr(m_activeIndex);
+        if (m_iconsDirty.exchange(false)) sendIcons(m_activeIndex);
+        if (m_pluginDirty.exchange(false)) sendPlugin(m_activeIndex);   // once: not part of what a game that comes later is told
+    }
+
+    if (settingsAck && quint32(settingsAck >> 32) == m_sessions[m_activeIndex].pid) {
+        const capture_settings_ack ack{CAPTURE_SETTINGS_ACK_TYPE, {}, quint32(settingsAck)};
+        enqueue(m_activeIndex, MessageKind::SettingsAck,
+                QByteArray(reinterpret_cast<const char *>(&ack), sizeof(ack)));
+    }
+
+    if (m_interactDirty.exchange(false)) {
+        const bool wanted = m_interactWanted;
+        if (supportsInteract(m_activeIndex)) {
+            sendInteract(m_activeIndex, wanted);
+        } else if (wanted) {
+            // Report refusal when the active hook does not advertise mouse control
+            m_interactWanted = false;
+            emit interactChanged(false, AT_OVERLAY_INTERACT_REFUSED);
+        }
+    }
 }
 
 void OverlayCaptureServer::closeAllSessions()
@@ -470,7 +934,7 @@ void OverlayCaptureServer::winListenerLoop()
             AT_OVERLAY_CAPTURE_PIPE,
             PIPE_ACCESS_DUPLEX,
             PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT,
-            PIPE_UNLIMITED_INSTANCES, 64 * 1024, 64 * 1024, 0, nullptr);
+            PIPE_UNLIMITED_INSTANCES, 256 * 1024, 256 * 1024, 0, nullptr);
         if (pipe == INVALID_HANDLE_VALUE) {
             Log(Logger::Level::Warning, QString("[Overlay] CreateNamedPipe failed: %1").arg(GetLastError()));
             Sleep(500);
@@ -509,7 +973,9 @@ void OverlayCaptureServer::start()
     Log(Logger::Level::Info, QString("[Overlay] Capture server listening on %1").arg(AT_OVERLAY_CAPTURE_PIPE));
     m_winListener = std::thread(&OverlayCaptureServer::winListenerLoop, this);
 
-    uint8_t buf[256];
+    // Read a complete text event per tick; 256-byte chunks add seconds of latency
+    // to large plugin settings while the loop sleeps between reads
+    uint8_t buf[CAPTURE_TEXT_EVENT_HEADER_SIZE + CAPTURE_TEXT_EVENT_MAX];
     while (m_running) {
         std::vector<ClientSession> arrived;
         {
@@ -525,7 +991,18 @@ void OverlayCaptureServer::start()
             DWORD avail = 0, got = 0;
             flush(m_sessions[i]);
             bool dead = m_sessions[i].dead || !PeekNamedPipe(h, nullptr, 0, nullptr, &avail, nullptr);
-            if (!dead && avail > 0 && !ReadFile(h, buf, sizeof(buf), &got, nullptr)) dead = true;
+            if (!dead && avail > 0) {
+                const bool complete = ReadFile(h, buf, sizeof(buf), &got, nullptr);
+                const DWORD error = complete ? ERROR_SUCCESS : GetLastError();
+                // Message-mode pipes return valid partial data with ERROR_MORE_DATA
+                // consumeEvents retains it until the rest of the message arrives
+                if (complete || error == ERROR_MORE_DATA) {
+                    if (got > 0) consumeEvents(i, (const char *)buf, (qsizetype)got);
+                } else if (error != ERROR_NO_DATA) {
+                    dead = true;
+                }
+                if (m_sessions[i].dead) dead = true;
+            }
             if (dead) removeSession(i);
         }
 
@@ -606,9 +1083,21 @@ bool OverlayCaptureServer::receiveClientData(ClientSession &session)
 {
     uint8_t buf[CAPTURE_GPU_TEXTURE_DATA_SIZE];
     char control[CMSG_SPACE(sizeof(int) * 4)] = {};
-    const size_t remaining = session.incomingGpuTexture.isEmpty() ? 1
+    size_t remaining = session.incomingGpuTexture.isEmpty() ? 1
                                                                   : CAPTURE_GPU_TEXTURE_DATA_SIZE
                                                                   - (size_t)session.incomingGpuTexture.size();
+    if (!session.rx.isEmpty()) {
+        const bool text = uint8_t(session.rx[0]) == CAPTURE_TEXT_EVENT_TYPE;
+        size_t messageSize = text ? CAPTURE_TEXT_EVENT_HEADER_SIZE : CAPTURE_EVENT_DATA_SIZE;
+        if (text && session.rx.size() >= CAPTURE_TEXT_EVENT_HEADER_SIZE) {
+            capture_text_event header{};
+            std::memcpy(&header, session.rx.constData(), sizeof(header));
+            if (header.text_len > CAPTURE_TEXT_EVENT_MAX)
+                return false;
+            messageSize += header.text_len;
+        }
+        remaining = std::min(sizeof(buf), messageSize - size_t(session.rx.size()));
+    }
     struct iovec io{buf, remaining};
     struct msghdr msg{};
     msg.msg_iov = &io;
@@ -631,6 +1120,15 @@ bool OverlayCaptureServer::receiveClientData(ClientSession &session)
         }
     }
     if (msg.msg_flags & (MSG_TRUNC | MSG_CTRUNC)) return false;
+
+    if (!session.rx.isEmpty() || (session.incomingGpuTexture.isEmpty() &&
+        (buf[0] == CAPTURE_EVENT_DATA_TYPE || buf[0] == CAPTURE_TEXT_EVENT_TYPE))) {
+        if (session.incomingGpuFdCount != 0)
+            return false;
+        const int index = int(&session - m_sessions.data());
+        consumeEvents(index, reinterpret_cast<const char *>(buf), n);
+        return !session.dead;
+    }
 
     if (session.incomingGpuTexture.isEmpty() && buf[0] == CAPTURE_GPU_READY_DATA_TYPE) {
         if (session.incomingGpuFdCount != 0) return false;
@@ -1020,11 +1518,21 @@ void OverlayCaptureServer::start()
 
     while (m_running && listenFd >= 0) {
         std::vector<struct pollfd> pfds;
-        pfds.reserve(m_sessions.size() + 1);
+        pfds.reserve(m_sessions.size() + 2);
         pfds.push_back({listenFd, POLLIN, 0});
         for (const ClientSession &s : m_sessions) pfds.push_back({(int)s.conn, POLLIN, 0});
 
-        poll(pfds.data(), pfds.size(), 30);
+        if (m_wakeFd >= 0)
+            pfds.push_back({m_wakeFd, POLLIN, 0});
+
+        if (poll(pfds.data(), pfds.size(), 30) < 0)
+            continue;
+        if (!m_running)
+            break;
+        if (m_wakeFd >= 0 && (pfds.back().revents & POLLIN)) {
+            eventfd_t pending;
+            while (eventfd_read(m_wakeFd, &pending) < 0 && errno == EINTR) {}
+        }
 
         if ((pfds[0].revents & POLLIN) && acceptClient(listenFd)) continue;
 

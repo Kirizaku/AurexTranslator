@@ -322,7 +322,7 @@ font-weight: 700;
             <item row="9" column="0">
              <widget class="QLabel" name="generalHotkeyToggleOverlayCaption">
               <property name="text">
-               <string>Show/Hide in-game overlay</string>
+               <string>Show/Hide translation window in game</string>
               </property>
              </widget>
             </item>
@@ -330,6 +330,16 @@ font-weight: 700;
              <widget class="QKeySequenceEdit" name="generalHotkeyToggleOverlayEdit"/>
             </item>
             <item row="10" column="0">
+             <widget class="QLabel" name="generalHotkeyEditOverlayCaption">
+              <property name="text">
+               <string>Open/Close overlay menu</string>
+              </property>
+             </widget>
+            </item>
+            <item row="10" column="1">
+             <widget class="QKeySequenceEdit" name="generalHotkeyEditOverlayEdit"/>
+            </item>
+            <item row="11" column="0">
              <spacer name="horizontalSpacer_6">
               <property name="orientation">
                <enum>Qt::Horizontal</enum>
@@ -345,7 +355,7 @@ font-weight: 700;
               </property>
              </spacer>
             </item>
-            <item row="10" column="1">
+            <item row="11" column="1">
              <widget class="QLabel" name="generalPortalHotkeysHint">
               <property name="text">
                <string>Global shortcuts are registered by your desktop environment. It may ask you to assign the keys on first run. To change them later, open your desktop's global shortcut settings (KDE Plasma: System Settings → Shortcuts).</string>
@@ -355,7 +365,7 @@ font-weight: 700;
               </property>
              </widget>
             </item>
-            <item row="11" column="1">
+            <item row="12" column="1">
              <spacer name="verticalSpacer_3">
               <property name="orientation">
                <enum>Qt::Vertical</enum>
@@ -1081,6 +1091,22 @@ font-weight: 700;
                   </widget>
                  </item>
                  <item row="3" column="1">
+                  <widget class="QCheckBox" name="overlayMouseControlCheck">
+                   <property name="text"><string>Enable overlay mouse controls (experimental)</string></property>
+                   <property name="toolTip"><string>Set the overlay menu shortcut in General settings to use the mouse. The in-game text overlay must be enabled.</string></property>
+                   <property name="checked"><bool>true</bool></property>
+                  </widget>
+                 </item>
+                 <item row="4" column="1">
+                  <widget class="QLabel" name="overlayMouseControlHint">
+                   <property name="styleSheet">
+                    <string notr="true">color: grey;</string>
+                   </property>
+                   <property name="text"><string>Set the overlay menu shortcut in General settings.</string></property>
+                   <property name="wordWrap"><bool>true</bool></property>
+                  </widget>
+                 </item>
+                 <item row="5" column="1">
                   <spacer name="overlayVerticalSpacer">
                    <property name="orientation">
                     <enum>Qt::Vertical</enum>

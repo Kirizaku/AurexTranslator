@@ -1,5 +1,5 @@
     /******************************************************************************
-        Copyright (C) 2025 by Daniil Nabiulin
+        Copyright (C) 2025-2026 by Daniil Nabiulin
 
         This program is free software: you can redistribute it and/or modify
         it under the terms of the GNU General Public License as published by
@@ -91,6 +91,24 @@ void RegionSelectorWindow::showEvent(QShowEvent *event)
     int imageY = (screenGeometry.height() - scaledPixmapHeight) / 2;
 
     rescaleToImageRect(QRect(imageX, imageY, scaledPixmapWidth, scaledPixmapHeight));
+}
+
+void RegionSelectorWindow::applyRoi(const QRect &roi)
+{
+    m_rectBrush = roi;
+
+    emit currentRoi(m_rectBrush);
+    if (!m_innerRectBrush.isEmpty()) {
+        emit currentInnerRoi(m_innerRectBrush);
+    }
+    update();
+}
+
+void RegionSelectorWindow::applyInnerRoi(const QRect &inner)
+{
+    m_innerRectBrush = inner;
+    emit currentInnerRoi(m_innerRectBrush);
+    update();
 }
 
 void RegionSelectorWindow::updateRectBrush(int imageWidth, int imageHeight)

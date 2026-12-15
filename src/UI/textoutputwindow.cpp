@@ -34,6 +34,7 @@
 #include <QDialogButtonBox>
 
 #include "src/utils/config.h"
+#include "src/utils/overlay_protocol.h"
 
 TextOutputWindow::TextOutputWindow(QWidget *parent)
     : QWidget(parent)
@@ -53,6 +54,7 @@ TextOutputWindow::TextOutputWindow(QWidget *parent)
     m_historyLimit->setRange(1, 100);
     m_historyLimit->setValue(10);
     connect(m_historyLimit, &QSpinBox::valueChanged, this, &TextOutputWindow::trimHistory);
+    connect(m_historyLimit, &QSpinBox::valueChanged, this, [this] { emit uiStateChanged(); });
 
     auto *limitRow = new QHBoxLayout;
     limitRow->addWidget(new QLabel(tr("History limit")));
@@ -128,6 +130,7 @@ TextOutputWindow::~TextOutputWindow()
 void TextOutputWindow::sethookState(bool isActive)
 {
     m_hookActive = isActive;
+    emit uiStateChanged();
     ui->injectHookButton->setVisible(isActive);
     ui->speedButton->setVisible(isActive && m_speedButtonEligible);
     ui->hookSelectButton->setVisible(isActive);
@@ -201,22 +204,28 @@ void TextOutputWindow::openHookSelector()
 void TextOutputWindow::setSpeedAvailable(bool available)
 {
     m_speedButtonEligible = available;
+    emit uiStateChanged();
     ui->speedButton->setVisible(m_hookActive && available);
 }
 
 void TextOutputWindow::setPluginSettingsAvailable(bool available)
 {
+    m_pluginSettingsAvailable = available;
     m_hookModel->setPluginSettingsAvailable(available);
+    emit uiStateChanged();
 }
 
 void TextOutputWindow::setPluginHooksAvailable(bool available)
 {
+    m_pluginHooksAvailable = available;
     m_hookModel->setPluginHooksAvailable(available);
+    emit uiStateChanged();
 }
 
 void TextOutputWindow::setSpeechEnabled(bool enabled)
 {
     m_speechEnabled = enabled;
+    emit uiStateChanged();
 
     ui->speechToggleButton->setIcon(QIcon(enabled ? QStringLiteral(":/icons/speech-on.svg")
                                                   : QStringLiteral(":/icons/speech-off.svg")));
@@ -230,6 +239,7 @@ void TextOutputWindow::setSpeechBusy(bool busy)
         return;
 
     m_speechBusy = busy;
+    emit uiStateChanged();
     updateSpeakLastButton();
 }
 
@@ -432,6 +442,7 @@ void TextOutputWindow::trimHistory()
 {
     while (m_translationHistory.size() > m_historyLimit->value())
         m_translationHistory.removeFirst();
+    emit historyChanged(m_translationHistory);
 
     refreshHistoryText();
 }
@@ -633,6 +644,7 @@ void TextOutputWindow::on_copyButton_clicked()
 void TextOutputWindow::on_clearTranslationsButton_clicked()
 {
     clearAllResultsByTranslator();
+    emit translationsCleared();
 }
 
 void TextOutputWindow::on_retranslateButton_clicked()
@@ -1035,6 +1047,49 @@ void TextOutputWindow::loadConfig()
 
     // Hook multi-text settings
     m_hookModel->loadConfig(output_window);
+}
+
+quint8 TextOutputWindow::uiFlags() const
+{
+    quint8 flags = 0;
+    if (m_speechEnabled) flags |= AT_OVERLAY_UI_SPEECH_ENABLED;
+    if (m_speechBusy) flags |= AT_OVERLAY_UI_SPEECH_BUSY;
+    if (m_hookActive) flags |= AT_OVERLAY_UI_HOOK_ACTIVE;
+    if (m_hookActive && m_speedButtonEligible) flags |= AT_OVERLAY_UI_SPEED_AVAILABLE;
+    if (m_hookActive && m_pluginSettingsAvailable) flags |= AT_OVERLAY_UI_PLUGIN_SETTINGS;
+    if (m_hookActive && m_pluginHooksAvailable) flags |= AT_OVERLAY_UI_PLUGIN_HOOKS;
+    return flags;
+}
+
+QStringList TextOutputWindow::history() const
+{
+    return m_translationHistory;
+}
+
+int TextOutputWindow::historyLimit() const
+{
+    return m_historyLimit->value();
+}
+
+void TextOutputWindow::setHistoryLimit(int limit)
+{
+    m_historyLimit->setValue(limit);
+    saveConfig();
+}
+
+void TextOutputWindow::copyText()
+{
+    on_copyButton_clicked();
+}
+
+void TextOutputWindow::clearTranslations()
+{
+    on_clearTranslationsButton_clicked();
+}
+
+void TextOutputWindow::retranslate()
+{
+    on_retranslateButton_clicked();
 }
 
 void TextOutputWindow::saveConfig()

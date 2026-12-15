@@ -110,6 +110,14 @@
     </message>
 </context>
 <context>
+    <name>FontCatalog</name>
+    <message>
+        <location filename="../src/utils/fontcatalog.cpp" line="121"/>
+        <source>(default)</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>Google</name>
     <message>
         <location filename="../src/translations/google.cpp" line="73"/>
@@ -418,8 +426,8 @@ Save anyway?</source>
     <message>
         <location filename="../src/UI/forms/mainwindow.ui" line="44"/>
         <location filename="../src/UI/forms/mainwindow.ui" line="114"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="505"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2568"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="515"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2594"/>
         <source>General</source>
         <translation type="unfinished"></translation>
     </message>
@@ -430,7 +438,7 @@ Save anyway?</source>
     </message>
     <message>
         <location filename="../src/UI/forms/mainwindow.ui" line="54"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2380"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2406"/>
         <source>Translator</source>
         <translation type="unfinished"></translation>
     </message>
@@ -446,7 +454,7 @@ Save anyway?</source>
     </message>
     <message>
         <location filename="../src/UI/forms/mainwindow.ui" line="74"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2005"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2031"/>
         <source>Speech</source>
         <translation type="unfinished"></translation>
     </message>
@@ -467,7 +475,7 @@ Save anyway?</source>
     </message>
     <message>
         <location filename="../src/UI/forms/mainwindow.ui" line="94"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2698"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2724"/>
         <source>About</source>
         <translation type="unfinished"></translation>
     </message>
@@ -498,7 +506,7 @@ Save anyway?</source>
     </message>
     <message>
         <location filename="../src/UI/forms/mainwindow.ui" line="205"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2621"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2647"/>
         <source>Type</source>
         <translation type="unfinished"></translation>
     </message>
@@ -539,781 +547,803 @@ Save anyway?</source>
     </message>
     <message>
         <location filename="../src/UI/forms/mainwindow.ui" line="325"/>
-        <source>Show/Hide in-game overlay</source>
+        <location filename="../src/utils/portal_hotkeys.cpp" line="103"/>
+        <source>Show/Hide translation window in game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="351"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="335"/>
+        <location filename="../src/utils/portal_hotkeys.cpp" line="104"/>
+        <source>Open/Close overlay menu</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/forms/mainwindow.ui" line="361"/>
         <source>Global shortcuts are registered by your desktop environment. It may ask you to assign the keys on first run. To change them later, open your desktop&apos;s global shortcut settings (KDE Plasma: System Settings → Shortcuts).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="374"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="384"/>
         <source>Manual Translate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="420"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="430"/>
         <source>Preview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="432"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="442"/>
         <source>Original frame</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="463"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="473"/>
         <source>Processed frame</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="519"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="529"/>
         <source>Capture source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="526"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="536"/>
         <source>Screencast</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="536"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="546"/>
         <source>Overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="549"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="559"/>
         <source>Open selector</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="571"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="581"/>
         <source>Show original frame</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="581"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="591"/>
         <source>Show processed frame</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="591"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="601"/>
         <source>Frame rate</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="641"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="651"/>
         <source>Threshold method</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="648"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="658"/>
         <source>Enable blur</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="657"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="667"/>
         <source>Simple</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="667"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="677"/>
         <source>Adaptive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="689"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="699"/>
         <source>Disable capture</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="696"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="706"/>
         <source>Translation window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="706"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="716"/>
         <source>Full</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="711"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="721"/>
         <source>Panel only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="716"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="726"/>
         <source>Hidden</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="741"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="751"/>
         <source>In-game text overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="751"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="761"/>
         <source>Choose game...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="780"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="790"/>
         <source>Simple threshold settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="789"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="799"/>
         <source>Simple threshold type</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="825"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="835"/>
         <source>Threshold value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="851"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="861"/>
         <source>Use Otsu&apos;s binarization</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="875"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="885"/>
         <source>Adaptive threshold settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="884"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="894"/>
         <source>Adaptive method</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="922"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="932"/>
         <source>Blur settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="928"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="938"/>
         <source>Blur method</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="954"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="964"/>
         <source>Blur intensity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="989"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="999"/>
         <source>Subtract blurred</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1002"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1012"/>
         <source>Normalize result</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1029"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1039"/>
         <source>In-game overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1038"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1048"/>
         <source>Vulkan/OpenGL launcher</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1047"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1057"/>
         <source>Registers the Vulkan implicit layer. Does not require Overlay to be running.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1050"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1963"/>
-        <location filename="../src/UI/mainwindow.cpp" line="2035"/>
-        <location filename="../src/UI/mainwindow.cpp" line="2068"/>
-        <location filename="../src/UI/mainwindow.cpp" line="4679"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1060"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1989"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2055"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2088"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4556"/>
         <source>Install</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1057"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1067"/>
         <source>Unregisters the Vulkan implicit layer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1060"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1070"/>
         <source>Uninstall</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1069"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1079"/>
         <source>Appearance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1076"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1086"/>
         <source>Colors, font, corner rounding, margins, alignment, panel position, opacity, and what the panel shows.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1079"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1089"/>
         <source>Configure style…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1116"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1095"/>
+        <source>Enable overlay mouse controls (experimental)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1096"/>
+        <source>Set the overlay menu shortcut in General settings to use the mouse. The in-game text overlay must be enabled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1105"/>
+        <source>Set the overlay menu shortcut in General settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1142"/>
         <source>Translators</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1141"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1167"/>
         <source>Online</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1178"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1204"/>
         <source>Offline</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1212"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1238"/>
         <source>Protection</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1227"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1253"/>
         <source>Protect translators from request bursts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1237"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1263"/>
         <source>Only the latest text from each source is sent, requests are spaced out, a rate limit causes a short pause and repeated texts come from a cache. Prevents online translators from blocking you.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1275"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1301"/>
         <source>Input source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1294"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1320"/>
         <source>OCR</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1458"/>
-        <location filename="../src/UI/mainwindow.cpp" line="2220"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1484"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2240"/>
         <source>Clipboard</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1488"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1514"/>
         <source>Text filters</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1494"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1626"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1956"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1520"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1652"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1982"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1501"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1527"/>
         <source>Add</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1512"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1538"/>
         <source>String replacement</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1533"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1559"/>
         <source>Profile:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1550"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1576"/>
         <source>New</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1557"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1583"/>
         <source>Rename</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1564"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2547"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1590"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2573"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1571"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1597"/>
         <source>Presets</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1602"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1628"/>
         <source>Auto-select for games:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1619"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3549"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1645"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3571"/>
         <source>Bind current game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1639"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1665"/>
         <source>When a game starts, its profile is selected automatically. Works only in hook mode.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1659"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1685"/>
         <source>Regex</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1664"/>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2349"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1690"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2375"/>
         <source>Source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1669"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1695"/>
         <source>Original content</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1674"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1700"/>
         <source>Replace with</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1703"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1729"/>
         <source>Name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1708"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1734"/>
         <source>Version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1713"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1739"/>
         <source>Architecture</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1718"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1744"/>
         <source>Dependencies</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1723"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1749"/>
         <source>Description</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1731"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1757"/>
         <source>Open plugins directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1738"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1764"/>
         <source>Reload</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1754"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1780"/>
         <source>Environment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1760"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1786"/>
         <source>Interpreter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1780"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1806"/>
         <source>Virtual environment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1800"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1826"/>
         <source>Custom interpreter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1809"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1835"/>
         <source>Leave empty to search the system automatically</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1816"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1842"/>
         <source>Browse…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1827"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1853"/>
         <source>Check again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1834"/>
-        <location filename="../src/UI/mainwindow.cpp" line="2026"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1860"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2046"/>
         <source>Create environment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1841"/>
-        <location filename="../src/UI/mainwindow.cpp" line="789"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1867"/>
+        <location filename="../src/UI/mainwindow.cpp" line="795"/>
         <source>Install Python</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1861"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1887"/>
         <source>Open directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1868"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1894"/>
         <source>Show log</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1885"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1911"/>
         <source>Components</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1897"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1923"/>
         <source>Features that rely on Python install their packages into this environment.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1923"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1949"/>
         <source>Component</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1928"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1954"/>
         <source>Status</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="1933"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="1959"/>
         <source>Packages</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2011"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2037"/>
         <source>Speak text out loud</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2018"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2044"/>
         <source>Engine</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2036"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2062"/>
         <source>...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2068"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2094"/>
         <source>Voice</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2102"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2128"/>
         <source>Speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2148"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2174"/>
         <source>Audio device</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2182"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2208"/>
         <source>Volume</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2231"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2257"/>
         <source>Play a sound when toggling speech with the hotkey</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2238"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2264"/>
         <source>Offer a ready-made TTS preset for text normalization when one is available</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2263"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2289"/>
         <source>Test</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2269"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2295"/>
         <source>Status:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2288"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2314"/>
         <source>Speak</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2295"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2321"/>
         <source>Stop</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2312"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2338"/>
         <source>What to speak</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2318"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2344"/>
         <source>Text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2411"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2437"/>
         <source>Mode</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2442"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2468"/>
         <source>On a new text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2489"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2515"/>
         <source>Profiles</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2495"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2521"/>
         <source>Active profile: Default</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2502"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2528"/>
         <source>Profiles store everything except the Common and Proxy tabs. Save the current settings as a profile, then load it from here whenever you need it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2517"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2543"/>
         <source>New from current…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2527"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2553"/>
         <source>Load</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2537"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2563"/>
         <source>Rename…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2574"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2600"/>
         <source>Use proxy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2591"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2617"/>
         <source>Port</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2601"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2627"/>
         <source>User</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2611"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2637"/>
         <source>Password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2669"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2695"/>
         <source>Copy all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2676"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2702"/>
         <source>Open logs directory</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2718"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2744"/>
         <source>Free and open-source tool for on-screen text translation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/mainwindow.ui" line="2777"/>
+        <location filename="../src/UI/forms/mainwindow.ui" line="2803"/>
         <source>License</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="126"/>
+        <location filename="../src/UI/mainwindow.cpp" line="131"/>
         <source>%1 is closed to tray</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="127"/>
+        <location filename="../src/UI/mainwindow.cpp" line="132"/>
         <source>This behavior can be changed in the settings. You won&apos;t be reminded again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="376"/>
+        <location filename="../src/UI/mainwindow.cpp" line="382"/>
         <source>Not configured</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="379"/>
+        <location filename="../src/UI/mainwindow.cpp" line="385"/>
         <source>No model selected</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="465"/>
+        <location filename="../src/UI/mainwindow.cpp" line="471"/>
         <source>Active</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="465"/>
+        <location filename="../src/UI/mainwindow.cpp" line="471"/>
         <source>Inactive</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="507"/>
+        <location filename="../src/UI/mainwindow.cpp" line="513"/>
         <source>The injector will get the CAP_SYS_PTRACE capability, so it no longer asks for a password. This is close to root-level access: any program running as your user will be able to use it to attach to other processes.
 
 The permission is removed whenever the plugin is updated and can be granted again here. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="512"/>
         <location filename="../src/UI/mainwindow.cpp" line="518"/>
+        <location filename="../src/UI/mainwindow.cpp" line="524"/>
         <source>Allow without password</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="569"/>
-        <location filename="../src/UI/mainwindow.cpp" line="576"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3063"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3303"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3651"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3656"/>
+        <location filename="../src/UI/mainwindow.cpp" line="575"/>
+        <location filename="../src/UI/mainwindow.cpp" line="582"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3085"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3325"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3673"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3678"/>
         <source>New profile</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="570"/>
+        <location filename="../src/UI/mainwindow.cpp" line="576"/>
         <source>Profile name (snapshots the current settings):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="577"/>
-        <location filename="../src/UI/mainwindow.cpp" line="622"/>
+        <location filename="../src/UI/mainwindow.cpp" line="583"/>
+        <location filename="../src/UI/mainwindow.cpp" line="628"/>
         <source>A profile named &apos;%1&apos; already exists.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="595"/>
+        <location filename="../src/UI/mainwindow.cpp" line="601"/>
         <source>Load profile</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="596"/>
+        <location filename="../src/UI/mainwindow.cpp" line="602"/>
         <source>Could not load profile &apos;%1&apos;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="613"/>
-        <location filename="../src/UI/mainwindow.cpp" line="621"/>
+        <location filename="../src/UI/mainwindow.cpp" line="619"/>
         <location filename="../src/UI/mainwindow.cpp" line="627"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3675"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3680"/>
+        <location filename="../src/UI/mainwindow.cpp" line="633"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3697"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3702"/>
         <source>Rename profile</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="614"/>
+        <location filename="../src/UI/mainwindow.cpp" line="620"/>
         <source>New name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="627"/>
+        <location filename="../src/UI/mainwindow.cpp" line="633"/>
         <source>Rename failed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="640"/>
         <location filename="../src/UI/mainwindow.cpp" line="646"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3711"/>
+        <location filename="../src/UI/mainwindow.cpp" line="652"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3733"/>
         <source>Delete profile</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="641"/>
+        <location filename="../src/UI/mainwindow.cpp" line="647"/>
         <source>The active profile can&apos;t be deleted. Load another profile first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="647"/>
+        <location filename="../src/UI/mainwindow.cpp" line="653"/>
         <source>Delete profile &apos;%1&apos;? This cannot be undone.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="790"/>
+        <location filename="../src/UI/mainwindow.cpp" line="796"/>
         <source>Python %1 will be downloaded from python.org (about 30 MB).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="795"/>
+        <location filename="../src/UI/mainwindow.cpp" line="801"/>
         <source>For this program only — installed into its own folder, adds nothing to PATH and leaves the rest of the system alone.
 
 System-wide — an ordinary installation, available to other programs as well.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="799"/>
+        <location filename="../src/UI/mainwindow.cpp" line="805"/>
         <source>For this program only</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="800"/>
+        <location filename="../src/UI/mainwindow.cpp" line="806"/>
         <source>System-wide</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="816"/>
+        <location filename="../src/UI/mainwindow.cpp" line="822"/>
         <source>Select a Python interpreter</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="862"/>
-        <location filename="../src/UI/mainwindow.cpp" line="870"/>
+        <location filename="../src/UI/mainwindow.cpp" line="868"/>
+        <location filename="../src/UI/mainwindow.cpp" line="876"/>
         <source>Remove component</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="863"/>
+        <location filename="../src/UI/mainwindow.cpp" line="869"/>
         <source>Everything %1 installed is also being used by another component, so there is nothing here to remove.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="871"/>
+        <location filename="../src/UI/mainwindow.cpp" line="877"/>
         <source>Remove %1?
 
 These packages go: %2
@@ -1322,583 +1352,589 @@ Anything they pulled in with them stays, and so does anything downloaded separat
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1014"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1026"/>
         <source>Select the Overlay capture source to see a preview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1016"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1028"/>
         <source>Preview is off: capture is disabled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1018"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1030"/>
         <source>Waiting for a frame...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1143"/>
         <location filename="../src/UI/mainwindow.cpp" line="1155"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1167"/>
         <source>Warning</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1143"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1155"/>
         <source>No screencast selected for OCR</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1155"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1167"/>
         <source>Select an OCR region first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1627"/>
-        <source>Select a font file</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1629"/>
-        <source>Font files (*.ttf *.otf *.ttc)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1670"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1700"/>
         <source>Launch the game through the at-overlay wrapper so its hook connects here automatically:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1693"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1720"/>
         <source>Vulkan layer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1903"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1923"/>
         <source>Open Original Screencast in New Window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1906"/>
+        <location filename="../src/UI/mainwindow.cpp" line="1926"/>
         <source>Open Processed Screencast in New Window</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1989"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2009"/>
         <source>Not found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1991"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2011"/>
         <source>Ready</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="1992"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2012"/>
         <source>Not created yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2011"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2031"/>
         <source>Installed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2011"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2031"/>
         <source>Not installed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2025"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2045"/>
         <source>Update environment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2035"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2055"/>
         <source>Reinstall</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2054"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2074"/>
         <source>Install %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2055"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2075"/>
         <source>These packages will be installed from PyPI:
 
 %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2061"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2081"/>
         <source>They are third-party code under their own licenses.
 Destination: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2168"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2188"/>
         <source>On this machine</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2169"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2189"/>
         <source>Over the internet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2170"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2190"/>
         <source>Your own server</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2214"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2234"/>
         <source>Translation</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2215"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2235"/>
         <source>Original</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2217"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2237"/>
         <source>Any source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2218"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2238"/>
         <source>Screen (Tesseract)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2219"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2239"/>
         <source>Screen (Ollama Vision)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2223"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2243"/>
         <source>Whichever answers first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2227"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2247"/>
         <source>Automatic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2228"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2248"/>
         <source>Manual (hotkey or button)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2230"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2250"/>
         <source>Interrupt the current phrase</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2231"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2251"/>
         <source>Let the current phrase finish</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2237"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2257"/>
         <source>Speaks with the settings as applied. Press Apply first to hear a change.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2239"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2259"/>
         <source>Settings for the chosen engine</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2240"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2260"/>
         <source>Engine settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2252"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2272"/>
         <source>Edge TTS speaks through a Microsoft service rather than on this machine, so every phrase - translated or original - is sent over the internet, and nothing is spoken without a connection. The download itself is a small one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2359"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2379"/>
         <source>Not running</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2362"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2382"/>
         <source>Starting...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2366"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2386"/>
         <source>Ready at %1, no voice chosen yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2367"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2387"/>
         <source>Ready at %1, voice %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2371"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2391"/>
         <source>Failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2376"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2396"/>
         <source>Not applied yet — %1 is still in use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2437"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2457"/>
         <source>The list comes from the service; switch speech on and apply once to read it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2439"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2459"/>
         <source>The server has not reported its voices yet.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2440"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2460"/>
         <source>Open the engine settings to download a voice.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2498"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2518"/>
         <source>Open the engine settings and download a voice first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2657"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2677"/>
         <source>System default</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2747"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2767"/>
         <source>Original Screencast Preview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="2752"/>
+        <location filename="../src/UI/mainwindow.cpp" line="2772"/>
         <source>Processed Screencast Preview</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3001"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3023"/>
         <source>No presets found</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3004"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3026"/>
         <source>Load from file…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3005"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3027"/>
         <source>Export current profile…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3006"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3028"/>
         <source>Open presets folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3052"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3060"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3074"/>
         <location filename="../src/UI/mainwindow.cpp" line="3082"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3137"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3145"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3164"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3104"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3159"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3167"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3186"/>
         <source>Load preset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3052"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3082"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3145"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3074"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3104"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3167"/>
         <source>This preset file could not be read.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3056"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3176"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3292"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3547"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3591"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3655"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3679"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3078"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3198"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3314"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3569"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3613"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3677"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3701"/>
         <source>Default</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3061"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3083"/>
         <source>Load preset &quot;%1&quot;.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3062"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3084"/>
         <source>Load it into a new profile, or add it to the current profile &quot;%1&quot;?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3064"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3304"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3086"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3326"/>
         <source>Add to current</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3137"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3206"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3159"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3228"/>
         <source>Preset files (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3164"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3186"/>
         <source>The preset could not be copied into the presets folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3192"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3205"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3216"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3214"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3227"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3238"/>
         <source>Export preset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3192"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3214"/>
         <source>This profile has no rules to export.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3216"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3238"/>
         <source>The preset could not be written.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3296"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3318"/>
         <source>TTS preset</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3297"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3319"/>
         <source>A ready-made TTS preset &quot;%1&quot; is available.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3298"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3320"/>
         <source>It adds text-normalization rules under Text processing → String replacement, where you can also load it yourself later.
 
 Load it into a new profile, or add it to the current profile &quot;%1&quot;?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3305"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3327"/>
         <source>Not now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3464"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3486"/>
         <source>None</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3550"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3572"/>
         <source>&quot;%1&quot; already auto-selects the profile &quot;%2&quot;. Move it to this profile?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3651"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3675"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3673"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3697"/>
         <source>Profile name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3656"/>
-        <location filename="../src/UI/mainwindow.cpp" line="3680"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3678"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3702"/>
         <source>A profile with this name already exists.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="3711"/>
+        <location filename="../src/UI/mainwindow.cpp" line="3733"/>
         <source>Delete profile &quot;%1&quot; and all its rules?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4430"/>
-        <source>Text color</source>
+        <location filename="../src/UI/overlay/overlaysettings.cpp" line="87"/>
+        <source>[Overlay] Enable the in-game text overlay and mouse control in Output settings.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4442"/>
-        <source>Background color</source>
+        <location filename="../src/UI/overlay/overlaysettings.cpp" line="103"/>
+        <source>[Overlay] Cannot take the mouse in this game (its window is not known to the overlay).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4494"/>
+        <location filename="../src/UI/overlay/overlaysettings.cpp" line="106"/>
+        <source>[Overlay] The game does not let go of the mouse right now; the panel cannot be moved until it does.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/overlay/overlaysettings.cpp" line="202"/>
+        <source>[Overlay] Select an OCR region first</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/mainwindow.cpp" line="4371"/>
         <source>This registers the Vulkan implicit layer for every Vulkan process on the system (Global mode). It stays idle except for games you actually add. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4499"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4376"/>
         <source>This installs a Vulkan layer and a launcher script for Vulkan and OpenGL games. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4501"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4378"/>
         <source>Install overlay support</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4516"/>
-        <location filename="../src/UI/mainwindow.cpp" line="4521"/>
-        <location filename="../src/UI/mainwindow.cpp" line="4557"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4393"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4398"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4434"/>
         <source>Overlay setup</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4523"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4400"/>
         <source>&lt;ol&gt;&lt;li&gt;Enable Overlay capture (with &quot;Disable capture&quot; unchecked), or check &quot;In-game overlay&quot;, in Output settings.&lt;/li&gt;&lt;li&gt;Click &quot;Add game...&quot; and pick the running process.&lt;/li&gt;&lt;/ol&gt;&lt;p&gt;This loads the overlay into every Vulkan process on the system, but only draws anything for games you&apos;ve actually added.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4540"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4417"/>
         <source>This unregisters the Vulkan implicit layer. Games will no longer pick it up until it&apos;s installed again. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4544"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4421"/>
         <source>This removes the Vulkan layer and the launcher script. Games will no longer get the overlay until it&apos;s installed again. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4549"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4426"/>
         <source>Uninstall overlay support</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4563"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4440"/>
         <source>Add Game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4569"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4446"/>
         <source>Switch Game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4577"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4454"/>
         <source>Enable Overlay capture (with &quot;Disable capture&quot; unchecked), or check &quot;In-game overlay&quot;, in Output settings first.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4596"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4473"/>
         <source>Set Up Vulkan Overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4597"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4474"/>
         <source>Vulkan overlay support isn&apos;t set up yet. This registers the Vulkan implicit layer for every Vulkan process on the system. It stays idle except for games you actually add. Continue?
 
 You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/OpenGL launcher &gt; Install.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4604"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4481"/>
         <source>Set Up In-Game Overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4605"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4482"/>
         <source>In-game overlay support isn&apos;t set up yet. This installs a Vulkan layer and a launcher script for Vulkan and OpenGL games. Continue?
 
 You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/OpenGL launcher &gt; Install.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4617"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4494"/>
         <source>Don&apos;t show this again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4641"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4518"/>
         <source>Vulkan overlay support is now set up. Restart any Vulkan game that&apos;s already running for the layer to take effect - one launched from now on will be picked up automatically.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4654"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4531"/>
         <source>How to launch a game with the overlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4670"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4547"/>
         <source>The launcher script couldn&apos;t be created because the overlay launcher plugin isn&apos;t deployed. The Vulkan layer is registered, but it only activates for games started with AT_OVERLAY_ENABLE=1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4673"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4550"/>
         <source>Overlay support isn&apos;t installed yet. Install it to get the launch command.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4692"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4569"/>
         <source>Copy</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4700"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4577"/>
         <source>Steam (Launch Options):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4701"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4578"/>
         <source>Another launcher/shortcut (replace with the game&apos;s own path):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4920"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4776"/>
         <source>Add to plugin hooks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4921"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4777"/>
         <source>Only blocks of these groups can be added: %1. Blocks of other groups come from the plugin&apos;s built-in hooks, which are already installed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4948"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4884"/>
+        <location filename="../src/UI/mainwindow.cpp" line="5015"/>
         <source>%1 settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="4995"/>
+        <location filename="../src/UI/mainwindow.cpp" line="4973"/>
+        <source>[Overlay] Only blocks of these groups can be added: %1. Blocks of other groups come from the plugin&apos;s built-in hooks, which are already installed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/mainwindow.cpp" line="5062"/>
         <source>Active profile: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="5000"/>
+        <location filename="../src/UI/mainwindow.cpp" line="5067"/>
         <source>%1 (active)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="5063"/>
+        <location filename="../src/UI/mainwindow.cpp" line="5132"/>
         <source>Restart Required</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="5064"/>
+        <location filename="../src/UI/mainwindow.cpp" line="5133"/>
         <source>Your changes will take effect the next time you start AurexTranslator.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="5066"/>
+        <location filename="../src/UI/mainwindow.cpp" line="5135"/>
         <source>Restart Now</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/mainwindow.cpp" line="5067"/>
+        <location filename="../src/UI/mainwindow.cpp" line="5136"/>
         <source>Later</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1989,74 +2025,74 @@ You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/O
 <context>
     <name>OverlayController</name>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="757"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="967"/>
         <source>[Overlay] No game active</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="758"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="968"/>
         <source>[Overlay] Active game: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="364"/>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="376"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="383"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="395"/>
         <source>The overlay plugin isn&apos;t deployed to %1 - reinstall AurexTranslator.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="369"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="388"/>
         <source>Vulkan layer registered. Enable Overlay capture or check &quot;In-game overlay&quot; in Output settings, then click &quot;Add game...&quot; to pick a running process.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="382"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="401"/>
         <source>Vulkan layer and launcher installed. Use the command below as your game&apos;s launch command (e.g. Steam Launch Options).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="386"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="405"/>
         <source>Vulkan layer registered, but the launcher script couldn&apos;t be created because the overlay launcher plugin isn&apos;t deployed. Without it the layer only activates for games started with AT_OVERLAY_ENABLE=1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="391"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="410"/>
         <source>Launcher installed. Use the command below as your game&apos;s launch command (e.g. Steam Launch Options) - the Vulkan layer plugin isn&apos;t deployed, so Vulkan games won&apos;t get an overlay.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="396"/>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="437"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="415"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="456"/>
         <source>Overlay mode is not supported on this platform yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="414"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="433"/>
         <source>Nothing to uninstall - the Vulkan layer was not registered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="415"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="434"/>
         <source>Vulkan layer unregistered. Its panel will disappear from the currently running game within a couple of seconds, but the layer itself stays loaded in that game&apos;s memory until it&apos;s restarted - it just won&apos;t do anything there anymore, and no other game will pick it up at all.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="420"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="439"/>
         <source>Vulkan layer unregistered.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="434"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="453"/>
         <source>Vulkan/OpenGL launcher uninstalled.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="435"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="454"/>
         <source>Nothing to uninstall - the launcher was not installed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/controllers/overlaycontroller.cpp" line="879"/>
+        <location filename="../src/controllers/overlaycontroller.cpp" line="1089"/>
         <source>[Overlay] Plugin &apos;libat-overlay&apos; is not available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2064,74 +2100,92 @@ You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/O
 <context>
     <name>OverlayGameSwitcherDialog</name>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="32"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="56"/>
         <source>Switch Game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="39"/>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="125"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="63"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="152"/>
         <source>No active game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="48"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="72"/>
         <source>Select a game:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="57"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="81"/>
         <source>Add game...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="60"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="84"/>
         <source>Remove</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="64"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="88"/>
         <source>How do I launch a game?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="190"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="238"/>
         <source>&lt;no games connected&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="197"/>
-        <source> (injecting...)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="198"/>
-        <source>Once the DLL is actually loaded, the connection is only made from inside the game&apos;s own present call, which some games skip entirely while minimized - so this can stay here well after injection itself has already succeeded. If it doesn&apos;t clear, bring the game to the foreground.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="205"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="245"/>
         <source> (waiting for the game to start...)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="207"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="247"/>
         <source> (not running - click to switch)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="259"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="304"/>
         <source>%1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="282"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="327"/>
         <source>Add Game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="283"/>
+        <location filename="../src/UI/overlay/overlaygameswitcherdialog.cpp" line="328"/>
         <source>&quot;%1&quot; is already in your list of games - select it in the list to switch to it.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
+    <name>OverlayHookBridge</name>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="280"/>
+        <source>  [variant %1]</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="295"/>
+        <source>Group (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="313"/>
+        <source>[Overlay] Select at least one specific block to save - an address, a variant, a named source or a group. The plain &quot;Hook&quot; stream cannot be saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="318"/>
+        <source>[Overlay] The selected hook blocks are saved.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="116"/>
+        <source>[Overlay] Pick at least two blocks or groups to combine them.</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2152,11 +2206,13 @@ You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/O
     </message>
     <message>
         <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="25"/>
+        <location filename="../src/UI/overlay/overlaysettingsdialog.cpp" line="262"/>
         <source>Text color</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="32"/>
+        <location filename="../src/UI/overlay/overlaysettingsdialog.cpp" line="277"/>
         <source>Background color</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2177,12 +2233,13 @@ You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/O
     </message>
     <message>
         <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="89"/>
-        <source>Font file</source>
+        <source>Font</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="98"/>
-        <source>Leave empty to use the built-in default</source>
+        <location filename="../src/UI/overlay/overlaysettingsdialog.cpp" line="220"/>
+        <source>Search fonts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2265,48 +2322,63 @@ You can also set it up later: Output settings &gt; In-game overlay &gt; Vulkan/O
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="419"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="422"/>
         <source>Anchor Y</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="459"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="465"/>
         <source>Max width</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="499"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="508"/>
         <source>Max height</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="539"/>
-        <source>Hide overlay</source>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="551"/>
+        <source>Hide translation window in game</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="549"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="561"/>
         <source>Show original text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="556"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="568"/>
         <source>Show source label</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="563"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="575"/>
         <source>Background opacity</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="591"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="603"/>
         <source>100%</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="603"/>
+        <location filename="../src/UI/forms/overlaysettingsdialog.ui" line="615"/>
         <source>Show translator name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/overlay/overlaysettingsdialog.cpp" line="180"/>
+        <source>Select a font file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/overlay/overlaysettingsdialog.cpp" line="182"/>
+        <source>Font files (*.ttf *.otf *.ttc)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/overlay/overlaysettingsdialog.cpp" line="246"/>
+        <source>Custom: %1</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2555,22 +2627,22 @@ Installed voices still work. You can change the repository address, or put model
 <context>
     <name>ProcessPickerWidget</name>
     <message>
-        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="38"/>
+        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="39"/>
         <source>Filter by PID or process name...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="41"/>
+        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="42"/>
         <source>Refresh</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="48"/>
+        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="49"/>
         <source>PID</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="48"/>
+        <location filename="../src/UI/widgets/processpickerwidget.cpp" line="49"/>
         <source>Process name</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2709,11 +2781,21 @@ Installed voices still work. You can change the repository address, or put model
         <source>AurexTranslator is already running</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="50"/>
+        <source>Group (%1)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/controllers/overlayhookbridge.cpp" line="55"/>
+        <source>  [variant %1]</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>RegionSelectorWindow</name>
     <message>
-        <location filename="../src/UI/regionselectorwindow.cpp" line="203"/>
+        <location filename="../src/UI/regionselectorwindow.cpp" line="221"/>
         <source>Esc - finish</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3038,7 +3120,7 @@ Use if automatic injection failed</source>
     </message>
     <message>
         <location filename="../src/UI/forms/textoutputwindow.ui" line="404"/>
-        <location filename="../src/UI/textoutputwindow.cpp" line="240"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="250"/>
         <source>Speak the last text</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3058,22 +3140,22 @@ Use if automatic injection failed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="58"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="60"/>
         <source>History limit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="63"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="65"/>
         <source>Translation history</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="239"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="249"/>
         <source>Stop speaking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="284"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="294"/>
         <source>Source: %1
 Translator: %2
 Original:
@@ -3083,92 +3165,92 @@ Result:
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="669"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="681"/>
         <source>Text Output Speed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="672"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="684"/>
         <source>Wait time before showing accumulated text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="884"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="896"/>
         <source>Left</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="885"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="897"/>
         <source>Right</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="886"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="898"/>
         <source>Center</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="901"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="913"/>
         <source>Show/Hide source</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="905"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="917"/>
         <source>Show/Hide original text</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="909"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="921"/>
         <source>Show/Hide translator name</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="914"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="926"/>
         <source>Transparency</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="915"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="927"/>
         <source>Font</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="916"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="928"/>
         <source>Font size</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="917"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="929"/>
         <source>Text color</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="918"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="930"/>
         <source>Text alignment</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="919"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="931"/>
         <source>Margin top</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="920"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="932"/>
         <source>Margin bottom</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="921"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="933"/>
         <source>Margin left</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.cpp" line="922"/>
+        <location filename="../src/UI/textoutputwindow.cpp" line="934"/>
         <source>Margin right</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/UI/textoutputwindow.h" line="122"/>
+        <location filename="../src/UI/textoutputwindow.h" line="136"/>
         <source>Welcome!</source>
         <translation type="unfinished"></translation>
     </message>

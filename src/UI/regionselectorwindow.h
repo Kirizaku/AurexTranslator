@@ -1,5 +1,5 @@
 /******************************************************************************
-    Copyright (C) 2025 by Daniil Nabiulin
+    Copyright (C) 2025-2026 by Daniil Nabiulin
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -30,6 +30,8 @@ public:
     void setInnerBrushActive(bool value) { m_innerBrushActive = value; if (!value) m_innerRectBrush.setRect(0,0,0,0); }
     void clearFrame() { this->clear(); }
     void rescaleToImageRect(const QRect &newImageRect);
+    void applyRoi(const QRect &roi);
+    void applyInnerRoi(const QRect &inner);
 
 signals:
     void currentRoi(QRect currentRect);

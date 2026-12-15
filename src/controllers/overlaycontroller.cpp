@@ -305,6 +305,17 @@ OverlayController::OverlayController(QObject *parent)
     m_captureServer->moveToThread(&m_captureThread);
     connect(&m_captureThread, &QThread::started, m_captureServer, &OverlayCaptureServer::start);
     connect(&m_captureThread, &QThread::finished, m_captureServer, &QObject::deleteLater);
+    connect(m_captureServer, &OverlayCaptureServer::interactSupportedChanged, this, [this](bool supported) {
+        m_interactSupported = supported;
+        emit interactSupportedChanged(supported);
+    });
+    connect(m_captureServer, &OverlayCaptureServer::interactChanged, this, [this](bool interacting, int reason) {
+        m_interactive = interacting;
+        emit interactiveChanged(interacting, reason);
+    });
+    connect(m_captureServer, &OverlayCaptureServer::zoneEdited, this, &OverlayController::zoneEdited);
+    connect(m_captureServer, &OverlayCaptureServer::commandReceived, this, &OverlayController::commandReceived);
+    connect(m_captureServer, &OverlayCaptureServer::textEventReceived, this, &OverlayController::textEventReceived);
     connect(m_captureServer, &OverlayCaptureServer::clientListChanged, this, [this](const QStringList &exeNames, const QList<quint32> &pids) {
         m_gameNames = exeNames;
         m_gamePids = pids;
@@ -477,36 +488,171 @@ void OverlayController::setFrameCaptureAllowed(bool allowed)
     m_captureServer->setFrameCaptureAllowed(allowed);
 }
 
-void OverlayController::setShowOriginal(bool show)
+void OverlayController::saveOverlaySettings(const QJsonObject &values)
 {
-    m_showOriginal = show;
-    recomposeAndPush();
+    QJsonObject output = Config::getValue("output").toJsonObject();
+    const QJsonObject saved = output.value("overlay").toObject();
+    QJsonObject updated = saved;
+    for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
+        updated.insert(it.key(), it.value());
+    }
+    if (updated == saved)
+        return;
+
+    output["overlay"] = updated;
+    Config::setValue("output", output);
+    Config::save();
 }
 
-void OverlayController::setShowSource(bool show)
+void OverlayController::setAppearance(const OverlayAppearance &appearance, const QRectF &zone)
 {
-    m_showSource = show;
-    recomposeAndPush();
+    const bool compositionChanged = m_appearance.showOriginal != appearance.showOriginal ||
+        m_appearance.showSource != appearance.showSource ||
+        m_appearance.showTranslatorName != appearance.showTranslatorName;
+
+    m_appearance = appearance;
+    m_appearanceZone = zone;
+    static constexpr Qt::Alignment alignments[] = {Qt::AlignLeft, Qt::AlignHCenter, Qt::AlignRight};
+    const QMargins &margins = appearance.margins;
+    m_captureServer->setStyle(appearance.textColor, appearance.backgroundColor, appearance.fontSize,
+                              zone.x(), zone.y(), zone.width(), zone.height(), appearance.fontSizeAuto,
+                              appearance.cornerRadius, alignments[qBound(0, appearance.alignment, 2)],
+                              margins.top(), margins.bottom(), margins.left(), margins.right());
+    m_captureServer->setFontPath(appearance.fontPath);
+    if (compositionChanged)
+        recomposeAndPush();
 }
 
-void OverlayController::setShowTranslatorName(bool show)
+bool OverlayController::applyAppearanceCommand(int command, float arg0, float arg1, float arg2, float arg3,
+                                               const QString &fontPath)
 {
-    m_showTranslatorName = show;
-    recomposeAndPush();
+    auto updated = m_appearance;
+    const auto byte = [](float value) { return qBound(0, qRound(value), 255); };
+    const auto margin = [](float value) { return qBound(0, qRound(value), 64); };
+    switch (command) {
+    case AT_OVERLAY_CMD_SET_TRANSPARENCY:
+        updated.backgroundColor.setAlpha(qRound(qBound(0, qRound(arg0), 100) * 255.0 / 100.0));
+        break;
+    case AT_OVERLAY_CMD_SET_TEXT_COLOR:
+        updated.textColor = QColor(byte(arg0), byte(arg1), byte(arg2), byte(arg3));
+        break;
+    case AT_OVERLAY_CMD_SET_BG_COLOR:
+        updated.backgroundColor = QColor(byte(arg0), byte(arg1), byte(arg2), updated.backgroundColor.alpha());
+        break;
+    case AT_OVERLAY_CMD_SET_FONT_SIZE:
+        updated.fontSize = qBound(8, qRound(arg0), 96);
+        updated.fontSizeAuto = arg1 > 0.5f;
+        break;
+    case AT_OVERLAY_CMD_SET_FONT:
+        if (fontPath.isNull())
+            return false;
+        updated.fontPath = fontPath;
+        break;
+    case AT_OVERLAY_CMD_SET_ALIGN:
+        updated.alignment = qBound(0, qRound(arg0), 2);
+        break;
+    case AT_OVERLAY_CMD_SET_CORNER_RADIUS:
+        updated.cornerRadius = qBound(0, qRound(arg0), 64);
+        break;
+    case AT_OVERLAY_CMD_SET_MARGINS:
+        updated.margins = QMargins(margin(arg2), margin(arg0), margin(arg3), margin(arg1));
+        break;
+    case AT_OVERLAY_CMD_SET_SHOW: {
+        const int show = qRound(arg0);
+        updated.showSource = show & AT_OVERLAY_SHOW_SOURCE;
+        updated.showOriginal = show & AT_OVERLAY_SHOW_ORIGINAL;
+        updated.showTranslatorName = show & AT_OVERLAY_SHOW_TRANSLATOR_NAME;
+        break;
+    }
+    default:
+        return false;
+    }
+
+    setAppearance(updated, m_appearanceZone);
+    return true;
 }
 
-void OverlayController::setStyle(const QColor &textColor, const QColor &bgColor, float fontSize,
-                                 float zoneX, float zoneY, float zoneW, float zoneH, bool fontSizeAuto,
-                                 int cornerRadius, Qt::Alignment align,
-                                 int marginTop, int marginBottom, int marginLeft, int marginRight)
+void OverlayController::saveAppearance(int command)
 {
-    m_captureServer->setStyle(textColor, bgColor, fontSize, zoneX, zoneY, zoneW, zoneH, fontSizeAuto,
-                              cornerRadius, align, marginTop, marginBottom, marginLeft, marginRight);
+    QJsonObject overlay;
+    switch (command) {
+    case AT_OVERLAY_CMD_SET_TRANSPARENCY:
+    case AT_OVERLAY_CMD_SET_BG_COLOR:
+        overlay["bg_color"] = m_appearance.backgroundColor.name(QColor::HexArgb);
+        break;
+    case AT_OVERLAY_CMD_SET_TEXT_COLOR:
+        overlay["text_color"] = m_appearance.textColor.name(QColor::HexArgb);
+        break;
+    case AT_OVERLAY_CMD_SET_FONT_SIZE:
+        overlay["font_size"] = m_appearance.fontSize;
+        overlay["font_size_auto"] = m_appearance.fontSizeAuto;
+        break;
+    case AT_OVERLAY_CMD_SET_FONT:
+        overlay["font_file"] = m_appearance.fontPath;
+        break;
+    case AT_OVERLAY_CMD_SET_ALIGN:
+        overlay["text_alignment"] = m_appearance.alignment;
+        break;
+    case AT_OVERLAY_CMD_SET_CORNER_RADIUS:
+        overlay["corner_radius"] = m_appearance.cornerRadius;
+        break;
+    case AT_OVERLAY_CMD_SET_MARGINS:
+        overlay["margin_top"] = m_appearance.margins.top();
+        overlay["margin_bottom"] = m_appearance.margins.bottom();
+        overlay["margin_left"] = m_appearance.margins.left();
+        overlay["margin_right"] = m_appearance.margins.right();
+        break;
+    case AT_OVERLAY_CMD_SET_SHOW:
+        overlay["show_source"] = m_appearance.showSource;
+        overlay["show_original"] = m_appearance.showOriginal;
+        overlay["show_translator_name"] = m_appearance.showTranslatorName;
+        break;
+    }
+    saveOverlaySettings(overlay);
 }
 
-void OverlayController::setFontPath(const QString &path)
+void OverlayController::setInteractive(bool on)
 {
-    m_captureServer->setFontPath(path);
+    if (m_captureServer) m_captureServer->setInteract(on);
+}
+
+void OverlayController::setUiState(quint8 flags, quint16 speedMs, quint8 showFlags, quint16 fontIndex, quint8 historyLimit,
+                                   quint8 editKeycode, quint8 editModifiers, quint8 menuScaleAuto,
+                                   quint8 menuScalePercent, const QString &locale)
+{
+    if (m_captureServer) m_captureServer->setUiState(flags, speedMs, showFlags, fontIndex, historyLimit,
+                                                     editKeycode, editModifiers, menuScaleAuto,
+                                                     menuScalePercent, locale);
+}
+
+void OverlayController::setHistory(const QStringList &entries)
+{
+    if (m_captureServer) m_captureServer->setHistory(entries);
+}
+
+void OverlayController::setFonts(const QStringList &names)
+{
+    if (m_captureServer) m_captureServer->setFonts(names);
+}
+
+void OverlayController::setHooks(int mode, int burstMs, quint32 orderVersion, const QByteArray &records)
+{
+    if (m_captureServer) m_captureServer->setHooks(mode, burstMs, orderVersion, records);
+}
+
+void OverlayController::setOcrZones(const QRectF &zone, const QRectF &ignore)
+{
+    if (m_captureServer) m_captureServer->setOcrZones(zone, ignore);
+}
+
+void OverlayController::setIcons(const QByteArray &masks, int size)
+{
+    if (m_captureServer) m_captureServer->setIcons(masks, size);
+}
+
+void OverlayController::showPluginSettings(int kind, const QByteArray &records)
+{
+    if (m_captureServer) m_captureServer->showPluginSettings(kind, records);
 }
 
 void OverlayController::restorePersistedGames()
@@ -750,7 +896,7 @@ void OverlayController::setOriginalText(const QString &source, const QString &or
 {
     if (original.isEmpty()) return;
 
-    const bool showNow = !translationPending || m_showOriginal;
+    const bool showNow = !translationPending || m_appearance.showOriginal;
 
     bool refreshed = false;
     for (int i = m_entries.size() - 1; i >= 0; --i) {
@@ -777,6 +923,12 @@ void OverlayController::setOriginalText(const QString &source, const QString &or
         m_entries.append(entry);
     }
 
+    recomposeAndPush();
+}
+
+void OverlayController::clearTranslations()
+{
+    m_entries.clear();
     recomposeAndPush();
 }
 
@@ -842,21 +994,21 @@ QString OverlayController::composeText() const
 
     QStringList blocks;
     for (const auto &entry : m_entries) {
-        if (entry.result.isEmpty() && (!m_showOriginal || entry.original.isEmpty()))
+        if (entry.result.isEmpty() && (!m_appearance.showOriginal || entry.original.isEmpty()))
             continue;
         if (entry.result.isEmpty() && translated.contains(entry.source + QChar(0x1f) + entry.original))
             continue;
 
         QStringList parts;
-        if (m_showSource && !entry.source.isEmpty())
+        if (m_appearance.showSource && !entry.source.isEmpty())
             parts << QStringLiteral("[%1]").arg(entry.source);
-        if (m_showTranslatorName && !entry.translatorName.isEmpty())
+        if (m_appearance.showTranslatorName && !entry.translatorName.isEmpty())
             parts << QStringLiteral("[%1]").arg(entry.translatorName);
         QString header = parts.join(QStringLiteral(" "));
         if (!header.isEmpty()) header += QStringLiteral("\n");
 
         QString originalPart;
-        if (m_showOriginal && !entry.original.isEmpty()) {
+        if (m_appearance.showOriginal && !entry.original.isEmpty()) {
             originalPart = entry.original;
             if (!entry.result.isEmpty()) originalPart += QStringLiteral("\n\n");
         }
@@ -1008,4 +1160,10 @@ void OverlayController::loadKnownGames()
     if (!m_currentGame.isEmpty() && !m_knownGames.contains(m_currentGame))
         m_currentGame.clear();
 #endif
+}
+
+void OverlayController::acknowledgeSettings(quint32 pid, quint32 requestId)
+{
+    if (m_captureServer)
+        m_captureServer->acknowledgeSettings(pid, requestId);
 }

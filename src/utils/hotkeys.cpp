@@ -1,5 +1,5 @@
 /******************************************************************************
-    Copyright (C) 2025 by Daniil Nabiulin
+    Copyright (C) 2025-2026 by Daniil Nabiulin
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -45,4 +45,9 @@ void HotKeys::resetShortcut()
 bool HotKeys::isRegistered() const
 {
     return m_hotkey->isRegistered();
+}
+
+QHotkey::NativeShortcut HotKeys::nativeShortcut() const
+{
+    return m_hotkey->currentNativeShortcut();
 }
