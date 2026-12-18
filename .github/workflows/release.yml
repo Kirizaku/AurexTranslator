@@ -264,11 +264,18 @@ jobs:
           export PATH="$PWD/tools:$PATH"   # linuxdeploy finds its plugins in PATH
           export LINUXDEPLOY_OUTPUT_VERSION="${GITHUB_REF_NAME#v}"
           export QT_SELECT=qt6
+
+          SVG_ICON_ENGINE=$(find /usr/lib -type f -path '*/qt6/plugins/iconengines/libqsvgicon.so' -print -quit)
+          test -n "$SVG_ICON_ENGINE" || { echo 'Qt SVG icon engine is missing'; exit 1; }
+          install -D -m 0644 "$SVG_ICON_ENGINE" AppDir/usr/plugins/iconengines/libqsvgicon.so
+
           tools/linuxdeploy-x86_64.AppImage --appdir AppDir \
               --executable AppDir/usr/bin/aurextranslator \
               --desktop-file data/linux/aurextranslator.desktop \
               --icon-file "$ICON" \
               --plugin qt --plugin gstreamer --output appimage
+
+          test -s AppDir/usr/plugins/iconengines/libqsvgicon.so || { echo 'Qt SVG icon engine was not packaged'; exit 1; }
 
           mkdir -p dist
           mv ./*.AppImage dist/
