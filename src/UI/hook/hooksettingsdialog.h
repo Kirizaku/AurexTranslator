@@ -16,13 +16,15 @@
 #define HOOKSETTINGSDIALOG_H
 
 #include <QDialog>
+#include <QJsonObject>
 #include <QComboBox>
 #include <QRadioButton>
-#include <QStackedWidget>
+#include <QFormLayout>
 #include <QPushButton>
 
 class ProcessPickerWidget;
 class QLabel;
+class QGroupBox;
 
 class HookSettingsDialog : public QDialog
 {
@@ -38,6 +40,7 @@ public:
                                 const QMap<QString, QString> &engineList,
                                 QString &currentGameAppPlugin,
                                 QString &currentEnginePlugin,
+                                const QJsonObject &gameProcesses,
                                 QWidget *parent = nullptr);
     ~HookSettingsDialog();
 
@@ -45,6 +48,8 @@ public:
 
     // GameAppMode
     QString getCurrentGameAppPlugin() const;
+
+    QJsonObject gameProcesses() const { return m_gameProcesses; }
 
     // EngineMode
     QString getSelectedEngine() const;
@@ -61,18 +66,25 @@ signals:
 
 private slots:
     void onModeChanged();
-    void onEngineChanged();
+    void updateProcessPicker();
 
 private:
     QRadioButton *m_gameAppRadio = nullptr;
     QRadioButton *m_engineRadio = nullptr;
 
-    QStackedWidget *m_stack = nullptr;
+    QFormLayout *m_targetForm = nullptr;
 
 #ifdef Q_OS_LINUX
     QLabel *m_ptraceLabel = nullptr;
     QPushButton *m_ptraceButton = nullptr;
 #endif
+
+    QJsonObject m_gameProcesses;
+    QComboBox *m_processMode = nullptr;
+    QGroupBox *m_processBox = nullptr;
+    QLabel *m_selectedName = nullptr;
+    QPushButton *m_okButton = nullptr;
+    QString m_engineProcess;
 
     // Application
     QComboBox *m_gameListComboBox = nullptr;

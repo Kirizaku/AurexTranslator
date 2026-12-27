@@ -31,7 +31,8 @@ HookSettingsDialog::HookSettingsDialog(HookMode currentMode,
                                        const QMap<QString, QString> &engineList,
                                        QString &currentGameAppPlugin,
                                        QString &currentEnginePlugin,
-                                       QWidget *parent) : QDialog(parent)
+                                       const QJsonObject &gameProcesses,
+                                       QWidget *parent) : QDialog(parent), m_gameProcesses(gameProcesses)
 {
     setWindowTitle("HOOK");
     resize(560, 540);
@@ -45,12 +46,9 @@ HookSettingsDialog::HookSettingsDialog(HookMode currentMode,
     radioLayout->addWidget(m_engineRadio);
     radioLayout->addStretch();
 
-    connect(m_gameAppRadio, &QRadioButton::toggled, this, &HookSettingsDialog::onModeChanged);
     connect(m_engineRadio, &QRadioButton::toggled, this, &HookSettingsDialog::onModeChanged);
 
-    QWidget *gamePage = new QWidget(this);
-
-    m_gameListComboBox = new QComboBox(gamePage);
+    m_gameListComboBox = new QComboBox(this);
     m_gameListComboBox->addItem(tr("— Select game/app —"), QString());
     for (auto it = gameAppList.constBegin(); it != gameAppList.constEnd(); ++it) {
         const QString displayText = QString("%1 (%2)").arg(it.value(), it.key());
@@ -60,14 +58,17 @@ HookSettingsDialog::HookSettingsDialog(HookMode currentMode,
     if (currentGameAppPluginIndex >= 0)
         m_gameListComboBox->setCurrentIndex(currentGameAppPluginIndex);
 
-    QFormLayout *gameForm = new QFormLayout(gamePage);
-    gameForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    gameForm->addRow(tr("Target:"), m_gameListComboBox);
+    m_targetForm = new QFormLayout;
+    m_targetForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    m_targetForm->addRow(tr("Target:"), m_gameListComboBox);
 
-    QWidget *enginePage = new QWidget(this);
+    m_processMode = new QComboBox(this);
+    m_processMode->addItem(tr("Automatic"));
+    m_processMode->addItem(tr("Manual"));
+    m_targetForm->addRow(tr("Process"), m_processMode);
 
     // Engine
-    m_engineComboBox = new QComboBox(enginePage);
+    m_engineComboBox = new QComboBox(this);
     m_engineComboBox->addItem(tr("— Select engine —"), QString());
 
     for (auto it = engineList.constBegin(); it != engineList.constEnd(); ++it) {
@@ -78,38 +79,45 @@ HookSettingsDialog::HookSettingsDialog(HookMode currentMode,
     if (currentEnginePluginIndex >= 0)
         m_engineComboBox->setCurrentIndex(currentEnginePluginIndex);
 
-    QFormLayout *engineForm = new QFormLayout;
-    engineForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-    engineForm->addRow(tr("Engine:"), m_engineComboBox);
+    m_targetForm->addRow(tr("Engine:"), m_engineComboBox);
 
-    QGroupBox *processBox = new QGroupBox(tr("Process"), enginePage);
-
-    m_processPicker = new ProcessPickerWidget(processBox);
-
-    QVBoxLayout *processLayout = new QVBoxLayout(processBox);
+    m_processBox = new QGroupBox(tr("Process"), this);
+    m_selectedName = new QLabel(m_processBox);
+    m_selectedName->setTextFormat(Qt::PlainText);
+    m_processPicker = new ProcessPickerWidget(m_processBox);
+    auto *processLayout = new QVBoxLayout(m_processBox);
+    processLayout->addWidget(m_selectedName);
     processLayout->addWidget(m_processPicker, 1);
 
-    processBox->setEnabled(false);
-    processBox->setObjectName("processBox");
+    auto *buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    m_okButton = buttonBox->button(QDialogButtonBox::Ok);
 
-    QVBoxLayout *m_engineLayout = new QVBoxLayout(enginePage);
-    m_engineLayout->addLayout(engineForm);
-    m_engineLayout->addWidget(processBox, 1);
+    connect(m_engineComboBox, &QComboBox::currentIndexChanged, this, &HookSettingsDialog::updateProcessPicker);
+    connect(m_gameListComboBox, &QComboBox::currentIndexChanged, this, [this]() {
+        m_processMode->setCurrentIndex(m_gameProcesses.value(getCurrentGameAppPlugin()).toString().isEmpty() ? 0 : 1);
+        updateProcessPicker();
+    });
+    connect(m_processMode, &QComboBox::activated, this, [this](int index) {
+        if (index == 0)
+            m_gameProcesses.remove(getCurrentGameAppPlugin());
+        updateProcessPicker();
+    });
+    connect(m_processPicker, &ProcessPickerWidget::selectionChanged, this, [this]() {
+        const QString name = m_processPicker->selectedProcessName();
+        if (name.isEmpty() || !m_processBox->isEnabled()) return;
+        if (m_engineRadio->isChecked())
+            m_engineProcess = name;
+        else
+            m_gameProcesses.insert(getCurrentGameAppPlugin(), name);
 
-    m_stack = new QStackedWidget(this);
-    m_stack->addWidget(gamePage);
-    m_stack->addWidget(enginePage);
-
-    connect(m_engineComboBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &HookSettingsDialog::onEngineChanged);
-
-    onEngineChanged();
-
+        m_selectedName->setText(name);
+        m_selectedName->show();
+        m_okButton->setEnabled(true);
+    });
+    m_processMode->setCurrentIndex(m_gameProcesses.value(getCurrentGameAppPlugin()).toString().isEmpty() ? 0 : 1);
     if (currentMode == EngineMode)
         m_engineRadio->setChecked(true);
 
-    // Dialog buttons
-    QDialogButtonBox *buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -117,7 +125,8 @@ HookSettingsDialog::HookSettingsDialog(HookMode currentMode,
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
     mainLayout->addLayout(radioLayout);
 
-    mainLayout->addWidget(m_stack, 1);
+    mainLayout->addLayout(m_targetForm);
+    mainLayout->addWidget(m_processBox, 1);
 #ifdef Q_OS_LINUX
     m_ptraceLabel = new QLabel(tr("Injection will ask for a password every time. To turn the prompt off, click \"Allow without password\" and enter your password once."), this);
     m_ptraceLabel->setWordWrap(true);
@@ -169,7 +178,7 @@ QString HookSettingsDialog::getSelectedEngine() const
 
 QString HookSettingsDialog::getSelectedProcessName() const
 {
-    return m_processPicker->selectedProcessName();
+    return m_engineProcess;
 }
 
 void HookSettingsDialog::setEngineList(const QStringList &engines, const QString &current)
@@ -186,29 +195,34 @@ void HookSettingsDialog::setEngineList(const QStringList &engines, const QString
             m_engineComboBox->setCurrentIndex(idx);
     }
     m_engineComboBox->blockSignals(false);
-    onEngineChanged();
+    updateProcessPicker();
 }
 
 void HookSettingsDialog::onModeChanged()
 {
-    if (m_engineRadio->isChecked()) {
-        m_stack->setCurrentIndex(1);
-    } else {
-        m_stack->setCurrentIndex(0);
-    }
+    const bool engine = m_engineRadio->isChecked();
+    m_targetForm->setRowVisible(m_gameListComboBox, !engine);
+    m_targetForm->setRowVisible(m_processMode, !engine);
+    m_targetForm->setRowVisible(m_engineComboBox, engine);
+    updateProcessPicker();
 }
 
-void HookSettingsDialog::onEngineChanged()
+void HookSettingsDialog::updateProcessPicker()
 {
-    const bool hasEngine = !getSelectedEngine().isEmpty();
+    const bool engine = m_engineRadio->isChecked();
+    const QString plugin = getCurrentGameAppPlugin();
+    const bool manual = m_processMode->currentIndex() == 1;
+    const bool enabled = engine ? !getSelectedEngine().isEmpty() : !plugin.isEmpty() && manual;
+    const QString name = engine ? m_engineProcess : m_gameProcesses.value(plugin).toString();
 
-    if (auto *box = m_stack->widget(1)->findChild<QGroupBox *>("processBox"))
-        box->setEnabled(hasEngine);
-
-    if (hasEngine) {
-        if (!m_processesLoaded) {
-            m_processPicker->refresh();
-            m_processesLoaded = true;
-        }
+    m_processMode->setEnabled(!plugin.isEmpty());
+    m_processBox->setEnabled(enabled);
+    m_selectedName->setText(name);
+    m_selectedName->setVisible(!name.isEmpty());
+    m_okButton->setEnabled(engine || !manual || !name.isEmpty());
+    m_processPicker->clearSelection();
+    if (enabled && !m_processesLoaded) {
+        m_processPicker->refresh();
+        m_processesLoaded = true;
     }
 }

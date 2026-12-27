@@ -503,7 +503,7 @@ void MainWindow::on_textProcessingOCREngineTesseractSettingsButton_clicked()
 
 void MainWindow::on_textProcessingHookSettingsButton_clicked()
 {
-    m_hookSettingsDialog = new HookSettingsDialog(m_hookMode, m_hookGameAppPluginList, m_hookEnginePluginList, m_currentGameAppPlugin, m_currentEnginePlugin, this);
+    m_hookSettingsDialog = new HookSettingsDialog(m_hookMode, m_hookGameAppPluginList, m_hookEnginePluginList, m_currentGameAppPlugin, m_currentEnginePlugin, m_gameProcesses, this);
     m_hookSettingsDialog->setWindowModality(Qt::WindowModal);
     m_hookSettingsDialog->setAttribute(Qt::WA_DeleteOnClose);
 
@@ -532,6 +532,7 @@ void MainWindow::on_textProcessingHookSettingsButton_clicked()
             m_hookMode = m_hookSettingsDialog->getCurrentMode();
             m_currentGameAppPlugin = m_hookSettingsDialog->getCurrentGameAppPlugin();
             m_currentEnginePlugin = m_hookSettingsDialog->getSelectedEngine();
+            m_gameProcesses = m_hookSettingsDialog->gameProcesses();
             m_currentEngineProcess = m_hookSettingsDialog->getSelectedProcessName();
 
             m_textProcessingChanged = true;
@@ -3427,7 +3428,7 @@ QString MainWindow::activeHookTargetKey() const
     if (process.isEmpty()) {
         for (const auto &p : m_registry) {
             if (p.name == plugin) {
-                process = p.targetExecutable;
+                process = p.targetExecutables.value(0);
                 break;
             }
         }
@@ -4057,6 +4058,7 @@ void MainWindow::loadTextProcessingSettings(const QJsonObject& textProcessing)
         m_hookMode = static_cast<HookSettingsDialog::HookMode>(hook["hook_mode"].toInt());
         m_currentGameAppPlugin = hook["current_game_app_plugin"].toString();
         m_currentEnginePlugin = hook["current_engine_plugin"].toString();
+        m_gameProcesses = hook["game_processes"].toObject();
         m_currentEngineProcess = hook["current_engine_process"].toString();
 
         // Clipboard
@@ -4354,6 +4356,7 @@ void MainWindow::syncHookControllerTargets()
     m_hookController->setCurrentGameAppPlugin(m_currentGameAppPlugin);
     m_hookController->setCurrentEnginePlugin(m_currentEnginePlugin);
     m_hookController->setCurrentEngineProcess(m_currentEngineProcess);
+    m_hookController->setGameProcess(m_gameProcesses.value(m_currentGameAppPlugin).toString());
     m_outputWindow->setHookTarget(currentHookTargetKey());
     activateProfileForHook();
 
@@ -4634,10 +4637,13 @@ QString MainWindow::currentHookTargetKey() const
         process = m_currentEngineProcess;
     } else {
         plugin = m_currentGameAppPlugin;
-        for (const auto &p : m_registry) {
-            if (p.name == m_currentGameAppPlugin) {
-                process = p.targetExecutable;
-                break;
+        process = m_gameProcesses.value(plugin).toString();
+        if (process.isEmpty()) {
+            for (const auto &p : m_registry) {
+                if (p.name == plugin) {
+                    process = p.targetExecutables.value(0);
+                    break;
+                }
             }
         }
     }
@@ -5274,6 +5280,7 @@ void MainWindow::saveConfig()
         hook["hook_mode"] = m_hookMode;
         hook["current_game_app_plugin"] = m_currentGameAppPlugin;
         hook["current_engine_plugin"] = m_currentEnginePlugin;
+        hook["game_processes"] = m_gameProcesses;
         hook["current_engine_process"] = m_currentEngineProcess;
 
         textProcessing.insert("tesseract", tesseract);

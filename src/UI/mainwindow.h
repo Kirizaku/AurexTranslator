@@ -357,6 +357,7 @@ private:
     QMap<QString, QString> m_hookEnginePluginList;
     QString m_currentGameAppPlugin;
     QString m_currentEnginePlugin;
+    QJsonObject m_gameProcesses;
     QString m_currentEngineProcess;
     HookController *m_hookController = nullptr;
     OverlayController *m_overlayController = nullptr;

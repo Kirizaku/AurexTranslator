@@ -33,6 +33,7 @@ public:
     explicit ProcessPickerWidget(QWidget *parent = nullptr);
 
     void refresh();
+    void clearSelection();
     QString selectedProcessName() const;
 
 signals:

@@ -42,7 +42,7 @@ public:
         QString type;
         QString category;
         QString targetTitle;
-        QString targetExecutable;
+        QStringList targetExecutables;
         QMap<QString, QString> archPaths;
         QString textMode = QStringLiteral("whole");
         QJsonArray settings;

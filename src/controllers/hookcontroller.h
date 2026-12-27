@@ -46,6 +46,7 @@ public:
     void setMode(int mode);
     void setCurrentGameAppPlugin(const QString &name);
     void setCurrentEnginePlugin(const QString &name);
+    void setGameProcess(const QString &name) { m_gameProcess = name; }
     void setCurrentEngineProcess(const QString &processName);
     void setRegistry(const QList<PluginManager::PluginInfo> &registry);
     void setPluginConfig(const QString &pluginName, const QString &json);
@@ -84,6 +85,7 @@ private:
     int m_hookMode = GameAppMode;
     QString m_currentGameAppPlugin;
     QString m_currentEnginePlugin;
+    QString m_gameProcess;
     QString m_currentEngineProcess;
     QList<PluginManager::PluginInfo> m_registry;
     QMap<QString, QString> m_pluginConfig;

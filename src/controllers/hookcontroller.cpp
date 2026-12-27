@@ -182,8 +182,7 @@ void HookController::retarget(bool enabled)
 
     const bool sameTarget = !m_currentRunningPlugin.isEmpty()
                             && desiredPlugin == m_currentRunningPlugin
-                            && (m_hookMode != EngineMode
-                            || m_currentEngineProcess == m_runningEngineProcess);
+                            && (m_hookMode == EngineMode ? m_currentEngineProcess : m_gameProcess) == m_runningEngineProcess;
 
     if (sameTarget)
         return;
@@ -196,7 +195,7 @@ void HookController::startPlugin(const PluginManager::PluginInfo& info)
 {
     QString exe;
     if (m_hookMode == GameAppMode) {
-        exe = info.targetExecutable;
+        exe = m_gameProcess.isEmpty() ? info.targetExecutables.value(0) : m_gameProcess;
     } else {
         exe = m_currentEngineProcess;
     }
@@ -206,12 +205,16 @@ void HookController::startPlugin(const PluginManager::PluginInfo& info)
         archList << (it.key() + QStringLiteral(":") + it.value());
     }
 
-    m_hookPlugin->execute(QStringLiteral("start"), { exe, info.name, archList.join(QStringLiteral(";")), info.textMode });
+    QStringList args{exe, info.name, archList.join(QStringLiteral(";")), info.textMode};
+    if (m_hookMode == GameAppMode && m_gameProcess.isEmpty())
+        args.append(info.targetExecutables.mid(1));
+
+    m_hookPlugin->execute(QStringLiteral("start"), args);
 
     pushPluginConfig(info.name);
 
     m_currentRunningPlugin = info.name;
-    m_runningEngineProcess = (m_hookMode == EngineMode) ? m_currentEngineProcess : QString();
+    m_runningEngineProcess = (m_hookMode == EngineMode) ? m_currentEngineProcess : m_gameProcess;
 
     emit hookStateChanged(true);
 }

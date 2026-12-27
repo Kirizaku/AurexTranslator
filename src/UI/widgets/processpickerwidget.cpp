@@ -76,6 +76,11 @@ ProcessPickerWidget::ProcessPickerWidget(QWidget *parent) : QWidget(parent)
     layout->addWidget(m_view, 1);
 }
 
+void ProcessPickerWidget::clearSelection()
+{
+    m_view->selectionModel()->clear();
+}
+
 void ProcessPickerWidget::refresh()
 {
     m_model->removeRows(0, m_model->rowCount());

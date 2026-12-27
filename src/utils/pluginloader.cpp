@@ -212,7 +212,16 @@ void PluginManager::parseCommonMeta(const QJsonObject &obj, PluginInfo &info)
 
     QJsonObject target = obj["target"].toObject();
     info.targetTitle      = target["title"].toString();
-    info.targetExecutable = target["executable"].toString();
+    const auto executable = target["executable"];
+    if (executable.isArray()) {
+        for (const auto &entry : executable.toArray()) {
+            const QString name = entry.toString().trimmed();
+            if (!name.isEmpty() && !info.targetExecutables.contains(name))
+                info.targetExecutables.append(name);
+        }
+    } else if (!executable.toString().isEmpty()) {
+        info.targetExecutables.append(executable.toString());
+    }
 
     info.textMode = obj["textMode"].toString(QStringLiteral("whole"));
     info.settings = obj["settings"].toArray();
