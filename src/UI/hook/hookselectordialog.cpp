@@ -429,13 +429,24 @@ void HookSelectorDialog::refreshScopedSettings()
 QStringList HookSelectorDialog::visibleOrder() const
 {
     const QStringList ordered = m_model->displayOrder();
-    if (!m_onlySelectedCheck || !m_onlySelectedCheck->isChecked())
-        return ordered;
+    const bool onlySelected = m_onlySelectedCheck && m_onlySelectedCheck->isChecked();
+    if (!onlySelected && m_filter.isEmpty()) return ordered;
 
     QStringList filtered;
-    for (const QString &src : ordered)
-        if (m_model->isDraftSelected(src))
-            filtered << src;
+    for (const auto &src : ordered) {
+        if (onlySelected && !m_model->isDraftSelected(src))
+            continue;
+
+        if (!m_filter.isEmpty()) {
+            const QString label = m_model->isGroup(src)
+                ? tr("Group (%1)").arg(m_model->groupMembers(src).size())
+                : HookTextModel::displayLabel(src);
+            if (!label.contains(m_filter, Qt::CaseInsensitive)
+                && !m_model->latestOriginal(src).contains(m_filter, Qt::CaseInsensitive))
+                continue;
+        }
+        filtered.append(src);
+    }
     return filtered;
 }
 
@@ -445,12 +456,12 @@ void HookSelectorDialog::onPreviewsTick()
         return;
 
     const QStringList ordered = visibleOrder();
-    if (m_filter.isEmpty() && ordered == m_shownOrder) {
+    if (ordered == m_shownOrder) {
         for (auto it = m_previewLabels.cbegin(); it != m_previewLabels.cend(); ++it) {
             const QString original = m_model->latestOriginal(it.key());
             QLabel *label = it.value();
             if (label->toolTip() != original) {
-                label->setText(original);
+                label->setText(original.simplified());
                 label->setToolTip(original);
             }
         }
@@ -519,11 +530,6 @@ void HookSelectorDialog::refresh()
                 }
                 const QString original = m_model->latestOriginal(src);
 
-                if (!m_filter.isEmpty()
-                    && !addrText.contains(m_filter, Qt::CaseInsensitive)
-                    && !original.contains(m_filter, Qt::CaseInsensitive))
-                    continue;
-
                 auto *card = new ClickCard;
                 card->setObjectName(QStringLiteral("hookCard"));
                 auto *row = new QHBoxLayout(card);
@@ -571,11 +577,12 @@ void HookSelectorDialog::refresh()
                     }
                 }
 
-                auto *preview = new QLabel(original, card);
+                auto *preview = new QLabel(original.simplified(), card);
                 m_previewLabels.insert(src, preview);
                 preview->setObjectName(QStringLiteral("hookMeta"));
                 preview->setTextFormat(Qt::PlainText);
                 preview->setWordWrap(false);
+                preview->setFixedHeight(preview->fontMetrics().lineSpacing());
                 preview->setToolTip(original);
                 preview->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
                 row->addWidget(preview, 1);
