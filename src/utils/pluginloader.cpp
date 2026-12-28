@@ -118,7 +118,7 @@ void PluginManager::loadPlugins()
 {
     const auto registry = m_registry;
     for (const auto& info : registry) {
-        if (info.targetTitle == "main-program") {
+        if (info.targetTitle == "main-program" || info.provider == info.name) {
             loadPlugin(info.name);
         }
     }
@@ -211,6 +211,7 @@ void PluginManager::parseCommonMeta(const QJsonObject &obj, PluginInfo &info)
     }
 
     QJsonObject target = obj["target"].toObject();
+    info.provider = obj["provider"].toString();
     info.targetTitle      = target["title"].toString();
     const auto executable = target["executable"];
     if (executable.isArray()) {

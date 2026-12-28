@@ -150,6 +150,11 @@
         <source>[Hook] No game selected. Please choose a game in the settings</source>
         <translation type="unfinished"></translation>
     </message>
+    <message>
+        <location filename="../src/controllers/hookcontroller.cpp" line="216"/>
+        <source>Hook provider unavailable for %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>HookSelectorDialog</name>
@@ -413,6 +418,16 @@ Save anyway?</source>
     <message>
         <location filename="../src/UI/hook/hooksettingsdialog.cpp" line="127"/>
         <source>Allow without password</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/hook/hooksettingsdialog.cpp" line="67"/>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/UI/hook/hooksettingsdialog.cpp" line="68"/>
+        <source>Manual</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

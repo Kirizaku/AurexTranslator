@@ -503,7 +503,7 @@ void MainWindow::on_textProcessingOCREngineTesseractSettingsButton_clicked()
 
 void MainWindow::on_textProcessingHookSettingsButton_clicked()
 {
-    m_hookSettingsDialog = new HookSettingsDialog(m_hookMode, m_hookGameAppPluginList, m_hookEnginePluginList, m_currentGameAppPlugin, m_currentEnginePlugin, m_gameProcesses, this);
+    m_hookSettingsDialog = new HookSettingsDialog(m_hookMode, m_hookGameAppPluginList, m_hookEnginePluginList, m_currentGameAppPlugin, m_currentEnginePlugin, m_currentEngineProcess, m_gameProcesses, this);
     m_hookSettingsDialog->setWindowModality(Qt::WindowModal);
     m_hookSettingsDialog->setAttribute(Qt::WA_DeleteOnClose);
 
@@ -663,8 +663,7 @@ void MainWindow::on_pluginsReloadButton_clicked()
 {
     if (m_pluginManager) {
         if (m_hookController->isPluginLoaded()) {
-            m_hookController->stop();
-            m_hookController->setPlugin(nullptr);
+            m_hookController->clearPlugins();
         }
         m_overlayController->unloadAllGames();
         m_overlayController->setPlugin(nullptr);
@@ -1310,6 +1309,15 @@ void MainWindow::initPlugins()
     QMap<QString, QStringList> dependencyErrors = m_pluginManager->validateDependencies(m_registry);
 
     bool hookPluginReady = false;
+    for (const auto &info : m_registry) {
+        if (info.provider == info.name && info.type == "hook" && !dependencyErrors.contains(info.name)) {
+            auto *provider = qobject_cast<PluginInterface *>(m_pluginManager->getPlugin(info.name));
+            if (provider) {
+                m_hookController->registerProvider(info.name, provider);
+                hookPluginReady = true;
+            }
+        }
+    }
     const auto injectorIt = std::find_if(m_registry.begin(), m_registry.end(),
                                          [](const PluginManager::PluginInfo &i) { return i.name == "libat-injector"; });
 
@@ -1318,7 +1326,7 @@ void MainWindow::initPlugins()
         PluginInterface *hookPlugin = qobject_cast<PluginInterface*>(pluginObj);
 
         if (hookPlugin) {
-            m_hookController->setPlugin(hookPlugin);
+            m_hookController->registerProvider({}, hookPlugin);
             m_overlayController->setPlugin(hookPlugin);
             hookPluginReady = true;
         } else {
@@ -1356,11 +1364,12 @@ void MainWindow::initPlugins()
         ui->pluginsTableWidget->setItem(row, 4, descItem);
         ++row;
 
-        if (p.type == "hook" && (p.category == "game" || p.category == "application")) {
+        const bool available = p.type == "hook" && !hasErrors && m_hookController->hasProvider(p.provider);
+        if (available && (p.category == "game" || p.category == "application")) {
             m_hookGameAppPluginList.insert(p.name, p.targetTitle);
         }
 
-        if (p.type == "hook" && p.category == "engine") {
+        if (available && p.category == "engine") {
             m_hookEnginePluginList.insert(p.name, p.targetTitle);
         }
 
@@ -1382,7 +1391,7 @@ void MainWindow::initPlugins()
             return (i.name == "libat-overlay" || i.name == "libat-overlay-vulkan") && !dependencyErrors.contains(i.name);
         });
 #ifdef Q_OS_WIN
-    m_overlayPluginAvailable = hookPluginReady && overlayBackendReady;
+    m_overlayPluginAvailable = m_hookController->hasInjector() && overlayBackendReady;
 #else
     m_overlayPluginAvailable = overlayBackendReady;
 #endif

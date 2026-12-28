@@ -23,10 +23,26 @@
 HookController::HookController(QObject *parent)
     : QObject(parent) {}
 
+void HookController::registerProvider(const QString &name, PluginInterface *plugin)
+{
+    if (name.isEmpty())
+        m_injector = plugin;
+    else
+        m_providers.insert(name, plugin);
+}
+
+void HookController::clearPlugins()
+{
+    setPlugin(nullptr);
+    m_providers.clear();
+    m_injector = nullptr;
+}
+
 void HookController::setPlugin(PluginInterface *plugin)
 {
     if (m_hookPlugin && m_hookPlugin != plugin) {
         stop();
+        disconnect(m_hookPlugin, nullptr, this, nullptr);
     }
 
     if (m_hookPlugin == plugin) return;
@@ -42,7 +58,13 @@ void HookController::setPlugin(PluginInterface *plugin)
             this, &HookController::textReceived, Qt::UniqueConnection);
     connect(m_hookPlugin, &PluginInterface::processLost, this,
             [this](const QString &pluginName, const QString &) {
-        if (pluginName == m_currentRunningPlugin) emit shouldClearResults();
+        if (pluginName != m_currentRunningPlugin) return;
+        if (m_hookPlugin != m_injector) {
+            m_currentRunningPlugin.clear();
+            m_runningEngineProcess.clear();
+            emit hookStateChanged(false);
+        }
+        emit shouldClearResults();
     });
 }
 
@@ -92,8 +114,6 @@ void HookController::pushPluginConfig(const QString &pluginName)
 
 void HookController::apply(bool enabled, bool widgetReady)
 {
-    if (!m_hookPlugin) return;
-
     if (enabled && widgetReady) {
         // Engine mode requires a target process name
         if (m_hookMode == EngineMode && m_currentEngineProcess.isEmpty()) {
@@ -151,14 +171,12 @@ void HookController::manualInject()
 
 QString HookController::pluginCommand(const QString &command) const
 {
-    return m_hookPlugin ? m_hookPlugin->execute(command) : QString();
+    return m_injector ? m_injector->execute(command) : QString();
 }
 
 void HookController::stop()
 {
-    if (!m_hookPlugin) return;
-
-    if (!m_currentRunningPlugin.isEmpty())
+    if (m_hookPlugin && !m_currentRunningPlugin.isEmpty())
         m_hookPlugin->execute(QStringLiteral("stop"), { m_currentRunningPlugin });
 
     m_currentRunningPlugin.clear();
@@ -193,6 +211,12 @@ void HookController::retarget(bool enabled)
 
 void HookController::startPlugin(const PluginManager::PluginInfo& info)
 {
+    auto *provider = info.provider.isEmpty() ? m_injector : m_providers.value(info.provider);
+    if (!provider) {
+        emit infoMessage(tr("Hook provider unavailable for %1").arg(info.name));
+        return;
+    }
+    setPlugin(provider);
     QString exe;
     if (m_hookMode == GameAppMode) {
         exe = m_gameProcess.isEmpty() ? info.targetExecutables.value(0) : m_gameProcess;
@@ -209,11 +233,15 @@ void HookController::startPlugin(const PluginManager::PluginInfo& info)
     if (m_hookMode == GameAppMode && m_gameProcess.isEmpty())
         args.append(info.targetExecutables.mid(1));
 
-    m_hookPlugin->execute(QStringLiteral("start"), args);
+    m_currentRunningPlugin = info.name;
+    const QString error = m_hookPlugin->execute(QStringLiteral("start"), args);
+    if (!info.provider.isEmpty() && !error.isEmpty()) {
+        stop();
+        emit infoMessage(error);
+        return;
+    }
 
     pushPluginConfig(info.name);
-
-    m_currentRunningPlugin = info.name;
     m_runningEngineProcess = (m_hookMode == EngineMode) ? m_currentEngineProcess : m_gameProcess;
 
     emit hookStateChanged(true);

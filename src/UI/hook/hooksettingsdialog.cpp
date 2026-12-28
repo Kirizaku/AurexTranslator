@@ -31,8 +31,9 @@ HookSettingsDialog::HookSettingsDialog(HookMode currentMode,
                                        const QMap<QString, QString> &engineList,
                                        QString &currentGameAppPlugin,
                                        QString &currentEnginePlugin,
+                                       const QString &engineProcess,
                                        const QJsonObject &gameProcesses,
-                                       QWidget *parent) : QDialog(parent), m_gameProcesses(gameProcesses)
+                                       QWidget *parent) : QDialog(parent), m_gameProcesses(gameProcesses), m_engineProcess(engineProcess)
 {
     setWindowTitle("HOOK");
     resize(560, 540);

@@ -150,6 +150,11 @@
         <source>[Hook] No game selected. Please choose a game in the settings</source>
         <translation>[Hook] Не выбрана игра. Пожалуйста, выберите игру в настройках</translation>
     </message>
+    <message>
+        <location filename="../src/controllers/hookcontroller.cpp" line="216"/>
+        <source>Hook provider unavailable for %1</source>
+        <translation>Провайдер хуков для %1 недоступен</translation>
+    </message>
 </context>
 <context>
     <name>HookSelectorDialog</name>
@@ -416,6 +421,16 @@ Save anyway?</source>
         <location filename="../src/UI/hook/hooksettingsdialog.cpp" line="122"/>
         <source>Injection will ask for a password every time. To turn the prompt off, click &quot;Allow without password&quot; and enter your password once.</source>
         <translation>Инъекция будет запрашивать пароль каждый раз. Чтобы отключить запрос, нажмите «Разрешить без пароля» и введите пароль один раз.</translation>
+    </message>
+    <message>
+        <location filename="../src/UI/hook/hooksettingsdialog.cpp" line="67"/>
+        <source>Automatic</source>
+        <translation>Автоматический</translation>
+    </message>
+    <message>
+        <location filename="../src/UI/hook/hooksettingsdialog.cpp" line="68"/>
+        <source>Manual</source>
+        <translation>Ручной</translation>
     </message>
 </context>
 <context>

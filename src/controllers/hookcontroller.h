@@ -38,8 +38,11 @@ public:
 
     explicit HookController(QObject *parent = nullptr);
 
-    void setPlugin(PluginInterface *plugin);
-    bool isPluginLoaded() const { return m_hookPlugin != nullptr; }
+    void registerProvider(const QString &name, PluginInterface *plugin);
+    void clearPlugins();
+    bool hasInjector() const { return m_injector != nullptr; }
+    bool hasProvider(const QString &name) const { return name.isEmpty() ? hasInjector() : m_providers.contains(name); }
+    bool isPluginLoaded() const { return hasInjector() || !m_providers.isEmpty(); }
     QString pluginCommand(const QString &command) const;
 
     // Settings
@@ -80,6 +83,9 @@ signals:
     void shouldClearInfoMessage();
 
 private:
+    void setPlugin(PluginInterface *plugin);
+    QMap<QString, PluginInterface *> m_providers;
+    PluginInterface *m_injector = nullptr;
     PluginInterface *m_hookPlugin = nullptr;
 
     int m_hookMode = GameAppMode;

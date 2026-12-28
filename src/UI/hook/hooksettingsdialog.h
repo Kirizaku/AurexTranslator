@@ -40,6 +40,7 @@ public:
                                 const QMap<QString, QString> &engineList,
                                 QString &currentGameAppPlugin,
                                 QString &currentEnginePlugin,
+                                const QString &engineProcess,
                                 const QJsonObject &gameProcesses,
                                 QWidget *parent = nullptr);
     ~HookSettingsDialog();

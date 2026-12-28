@@ -41,6 +41,7 @@ public:
         QString description;
         QString type;
         QString category;
+        QString provider;
         QString targetTitle;
         QStringList targetExecutables;
         QMap<QString, QString> archPaths;
