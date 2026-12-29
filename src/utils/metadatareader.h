@@ -19,11 +19,17 @@
 #define METADATAREADER_H
 
 #include <QString>
+#include <QDir>
+#include <QMap>
 #include <QJsonObject>
 
 class MetaDataReader
 {
 public:
+    static bool hasEmbeddedMetadata(const QString &path);
+    static QStringList pluginFolders(const QDir &root);
+    static QMap<QString, QJsonObject> externalMetadata(const QDir &folder);
+
     explicit MetaDataReader(const QString &filePath);
 
     bool isValid() const;

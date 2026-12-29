@@ -21,6 +21,7 @@
 #include "plugininterface.h"
 
 #include <QJsonArray>
+#include <QJsonObject>
 #include <QObject>
 #include <QMap>
 #include <QPluginLoader>
@@ -45,16 +46,17 @@ public:
         QString targetTitle;
         QStringList targetExecutables;
         QMap<QString, QString> archPaths;
+        QJsonObject runtimeDirs;
         QString textMode = QStringLiteral("whole");
         QJsonArray settings;
     };
 
     QList<PluginInfo> scanPlugins();
-    void loadPlugins();
+    void loadPlugins(const QMap<QString, QStringList> &errors);
     void unloadPlugins();
     QStringList loadedPlugins() const;
     QObject* getPlugin(const QString &name);
-    QMap<QString, QStringList> validateDependencies(const QList<PluginInfo>& plugins);
+    QMap<QString, QStringList> resolveDependencies(QList<PluginInfo>& plugins);
     static void syncSeedPlugins();
 
 private:
@@ -68,8 +70,6 @@ private:
     bool unloadPlugin(const QString &name);
 
     static PluginInfo readPluginMeta(const QString &path);
-    static PluginInfo getQtPluginMeta(const QString &path);
-    static PluginInfo getCppPluginMeta(const QString &path);
     static void parseCommonMeta(const QJsonObject &obj, PluginInfo &info);
     static QString getFileArch(const QString &path);
 

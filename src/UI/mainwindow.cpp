@@ -1298,15 +1298,14 @@ void MainWindow::setupBaseUI()
 void MainWindow::initPlugins()
 {
     m_registry = m_pluginManager->scanPlugins();
-    m_pluginManager->loadPlugins();
+    auto dependencyErrors = m_pluginManager->resolveDependencies(m_registry);
+    m_pluginManager->loadPlugins(dependencyErrors);
 
     ui->textProcessingHookRow->setVisible(false);
     ui->textProcessingHookCheckBox->setEnabled(false);
 
     m_hookGameAppPluginList.clear();
     m_hookEnginePluginList.clear();
-
-    QMap<QString, QStringList> dependencyErrors = m_pluginManager->validateDependencies(m_registry);
 
     bool hookPluginReady = false;
     for (const auto &info : m_registry) {
@@ -1332,7 +1331,7 @@ void MainWindow::initPlugins()
         } else {
             Log(Logger::Level::Warning, "[Hook] Failed to load plugin 'libat-injector'");
             m_registry.erase(injectorIt);
-            dependencyErrors = m_pluginManager->validateDependencies(m_registry);
+            dependencyErrors = m_pluginManager->resolveDependencies(m_registry);
         }
     }
 

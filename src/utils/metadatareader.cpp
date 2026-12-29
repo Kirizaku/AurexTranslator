@@ -17,6 +17,9 @@
 
 #include "metadatareader.h"
 #include <QFile>
+#include <QDirIterator>
+#include <QJsonArray>
+#include <QPluginLoader>
 #include <QFileInfo>
 #include <QDebug>
 #include <QJsonDocument>
@@ -40,7 +43,13 @@ MetaDataReader::MetaDataReader(const QString &filePath)
         return;
     }
 
-    m_isValid = read();
+    const auto metadata = QPluginLoader(filePath).metaData();
+    if (metadata.isEmpty()) {
+        m_isValid = read();
+    } else {
+        m_metaData = metadata["MetaData"].toObject();
+        m_isValid = !m_metaData.isEmpty();
+    }
 }
 
 bool MetaDataReader::isValid() const
@@ -269,3 +278,66 @@ bool MetaDataReader::read()
     return false;
 }
 #endif
+
+bool MetaDataReader::hasEmbeddedMetadata(const QString &path)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return false;
+
+#ifdef Q_OS_LINUX
+    if (!file.peek(4).startsWith(ELFMAG)) return false;
+#elif defined(Q_OS_WIN)
+    if (!file.peek(2).startsWith("MZ")) return false;
+#endif
+
+    return MetaDataReader(path).isValid();
+}
+
+QMap<QString, QJsonObject> MetaDataReader::externalMetadata(const QDir &folder)
+{
+    QFile file(folder.filePath("metadata.json"));
+    if (QFileInfo(file).isSymLink() || !file.open(QIODevice::ReadOnly)) return {};
+
+    const auto doc = QJsonDocument::fromJson(file.readAll());
+    const auto entries = doc.isObject() ? QJsonArray{doc.object()} : doc.array();
+    QMap<QString, QJsonObject> components;
+    for (const auto &entry : entries) {
+        const auto meta = entry.toObject();
+        const QString name = meta["file"].toString();
+        const QString type = meta["type"].toString();
+        if (type == "runtime") {
+            if (meta.contains("provider") || meta.contains("target")) return {};
+        } else if (type.isEmpty() || !QDir::match({"*.dll", "*.so"}, name)) {
+            return {};
+        }
+
+        if (meta["name"].toString().isEmpty()
+            || meta["version"].toString().isEmpty() || meta["minAppVersion"].toString().isEmpty()
+            || name.isEmpty() || name == "." || name == ".." || components.contains(name)
+            || !name.compare("metadata.json", Qt::CaseInsensitive)
+            || name.contains('/') || name.contains('\\') || name.contains(':')
+            || QFileInfo(folder.filePath(name)).isSymLink())
+            return {};
+
+        if (!hasEmbeddedMetadata(folder.filePath(name)))
+            components.insert(name, meta);
+    }
+    return components;
+}
+
+QStringList MetaDataReader::pluginFolders(const QDir &root)
+{
+    QStringList folders{QStringLiteral(".")};
+    const QFileInfo bin(root.filePath("bin"));
+    if (bin.isDir() && !bin.isSymLink())
+        folders.append("bin");
+
+    QDirIterator manifests(root.absolutePath(), {"metadata.json"}, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    while (manifests.hasNext()) {
+        manifests.next();
+        const QString path = root.relativeFilePath(manifests.fileInfo().absolutePath());
+        if (path != "." && path != "bin")
+            folders.append(path);
+    }
+    return folders;
+}

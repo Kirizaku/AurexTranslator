@@ -23,8 +23,39 @@
 
 #include <QPluginLoader>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QDir>
+#include <QSaveFile>
+#include <QCoreApplication>
 #include <QSet>
+#include <utility>
+
+namespace {
+
+QStringList pluginFiles(const QDir &folder, const QString &relative, bool installing = false)
+{
+    const auto filters = QDir::Files | QDir::NoSymLinks;
+    if (relative == "bin") {
+        auto files = folder.entryList(installing ? filters : filters | QDir::Executable);
+        files.removeAll("metadata.json");
+        return files;
+    }
+    return folder.entryList({"*.dll", "*.so"}, filters);
+}
+
+bool copyFile(const QString &source, const QString &destination)
+{
+    QFile input(source);
+    QSaveFile output(destination);
+    if (!input.open(QIODevice::ReadOnly) || !output.open(QIODevice::WriteOnly)) return false;
+    while (!input.atEnd()) {
+        const QByteArray chunk = input.read(65536);
+        if (chunk.isEmpty() || output.write(chunk) != chunk.size()) return false;
+    }
+    return input.error() == QFile::NoError && output.commit();
+}
+
+}
 
 PluginManager::PluginManager(QObject *parent) : QObject(parent)
 {
@@ -45,9 +76,7 @@ QList<PluginManager::PluginInfo> PluginManager::scanPlugins()
     m_registry.clear();
     Log(Logger::Level::Info, QStringLiteral("[plugin-loader] Scanning for plugins"));
 
-    auto processFile = [&](const QString& path) {
-        PluginInfo info = readPluginMeta(path);
-
+    auto processFile = [&](const QString &path, PluginInfo info) {
         if (info.name.isEmpty()) {
             Log(Logger::Level::Warning,
                 QStringLiteral("[plugin-loader] Metadata missing or invalid: %1").arg(path));
@@ -57,7 +86,7 @@ QList<PluginManager::PluginInfo> PluginManager::scanPlugins()
         const QString arch = getFileArch(path);
         if (arch.isEmpty()) {
             Log(Logger::Level::Warning,
-                QStringLiteral("[plugin-loader] Skipping '%1' v%2: unknown architecture: %3")
+                QStringLiteral("[plugin-loader] Skipping '%1' v%2: invalid architecture: %3")
                 .arg(info.name, info.version, path));
             return;
         }
@@ -78,6 +107,7 @@ QList<PluginManager::PluginInfo> PluginManager::scanPlugins()
 
         for (int i = 0; i < m_registry.size(); ++i) {
             if (m_registry[i].name == info.name) {
+                if (m_registry[i].type != info.type) return;
                 m_registry[i].archPaths[arch] = path;
                 Log(Logger::Level::Info,
                     QStringLiteral("[plugin-loader] Added %1 path for: %2").arg(arch, info.name));
@@ -95,17 +125,29 @@ QList<PluginManager::PluginInfo> PluginManager::scanPlugins()
     if (!pluginDir.exists())
         pluginDir.mkpath(".");
 
-    const QStringList files = pluginDir.entryList({"*.dll", "*.so"}, QDir::Files);
-    for (const QString& file : files) {
-        processFile(QDir::toNativeSeparators(pluginDir.absoluteFilePath(file)));
+    QMap<QString, QJsonObject> external;
+    for (const auto &relative : MetaDataReader::pluginFolders(pluginDir)) {
+        const QDir folder(pluginDir.filePath(relative));
+        const auto entries = MetaDataReader::externalMetadata(folder);
+        for (auto it = entries.cbegin(); it != entries.cend(); ++it)
+            external.insert(folder.absoluteFilePath(it.key()), it.value());
+
+        for (const auto &file : pluginFiles(folder, relative)) {
+            if (entries.contains(file)) continue;
+            const QString path = QDir::toNativeSeparators(folder.absoluteFilePath(file));
+            processFile(path, readPluginMeta(path));
+        }
     }
 
-    QDir binDir(Config::getConfigDirPath() + "plugins/bin/");
-    if (binDir.exists()) {
-        const QFileInfoList entries = binDir.entryInfoList(QDir::Files | QDir::Executable | QDir::NoDotAndDotDot);
-        for (const QFileInfo& entry : entries) {
-            processFile(entry.absoluteFilePath());
-        }
+    QSet<QString> embeddedNames;
+    for (const auto &plugin : std::as_const(m_registry))
+        embeddedNames.insert(plugin.name);
+
+    for (auto it = external.cbegin(); it != external.cend(); ++it) {
+        PluginInfo info;
+        parseCommonMeta(it.value(), info);
+        if (!embeddedNames.contains(info.name))
+            processFile(QDir::toNativeSeparators(it.key()), info);
     }
 
     Log(Logger::Level::Info,
@@ -114,10 +156,10 @@ QList<PluginManager::PluginInfo> PluginManager::scanPlugins()
     return m_registry;
 }
 
-void PluginManager::loadPlugins()
+void PluginManager::loadPlugins(const QMap<QString, QStringList> &errors)
 {
-    const auto registry = m_registry;
-    for (const auto& info : registry) {
+    for (const auto& info : std::as_const(m_registry)) {
+        if (errors.contains(info.name)) continue;
         if (info.targetTitle == "main-program" || info.provider == info.name) {
             loadPlugin(info.name);
         }
@@ -230,24 +272,6 @@ void PluginManager::parseCommonMeta(const QJsonObject &obj, PluginInfo &info)
 
 PluginManager::PluginInfo PluginManager::readPluginMeta(const QString &path)
 {
-    QPluginLoader loader(path);
-    if (!loader.metaData().isEmpty())
-        return getQtPluginMeta(path);
-    
-    return getCppPluginMeta(path);
-}
-
-PluginManager::PluginInfo PluginManager::getQtPluginMeta(const QString &path)
-{
-    PluginInfo info;
-    QPluginLoader loader(path);
-    const QJsonObject obj = loader.metaData()["MetaData"].toObject();
-    parseCommonMeta(obj, info);
-    return info;
-}
-
-PluginManager::PluginInfo PluginManager::getCppPluginMeta(const QString &path)
-{
     MetaDataReader loader(path);
     PluginInfo info;
     parseCommonMeta(loader.metaData(), info);
@@ -286,10 +310,12 @@ QString PluginManager::getFileArch(const QString &path)
 
 void PluginManager::syncSeedPlugins()
 {
-    const QString cwdSeed = QDir::current().filePath(QStringLiteral("at-plugins-install"));
+    const QString folder = QStringLiteral("at-plugins-install");
+    QString seed = QDir::current().filePath(folder);
+    if (!QDir(seed).exists())
+        seed = QDir(QCoreApplication::applicationDirPath()).filePath(folder);
 
-    if (!QDir(cwdSeed).exists())
-        return;
+    if (!QDir(seed).exists()) return;
 
     const QString destDir = Config::getConfigDirPath() + QStringLiteral("plugins/");
 
@@ -297,24 +323,78 @@ void PluginManager::syncSeedPlugins()
         return;
     }
 
-    syncSeedDir(cwdSeed, destDir);
+    syncSeedDir(seed, destDir);
 }
 
 void PluginManager::syncSeedDir(const QString &seedDir, const QString &destDir)
 {
-    QDir seed(seedDir);
-    const QStringList files = seed.entryList({"*.dll", "*.so"}, QDir::Files);
-    for (const QString &file : files)
-        syncPluginFile(seed.absoluteFilePath(file), destDir + file);
+    auto syncExternal = [](const QDir &source, const QDir &dest, const auto &components) {
+        if (components.isEmpty()) return;
+        const QFileInfo manifest(dest.filePath("metadata.json"));
+        if (manifest.isSymLink()) return;
+        auto installed = MetaDataReader::externalMetadata(dest);
+        if (manifest.exists() && installed.isEmpty()) return;
 
-    QDir seedBin(seedDir + QStringLiteral("/bin"));
-    if (!seedBin.exists()) return;
+        bool changed = false;
+        for (auto it = components.cbegin(); it != components.cend(); ++it) {
+            const auto &meta = it.value();
+            const QString version = meta["version"].toString();
+            const QString current = installed.value(it.key())["version"].toString();
+            if (isVersionLess(APP_VERSION, meta["minAppVersion"].toString()) || isVersionLess(version, current))
+                continue;
 
-    const QString destBinDir = destDir + QStringLiteral("bin/");
-    QDir().mkpath(destBinDir);
-    const QFileInfoList entries = seedBin.entryInfoList(QDir::Files | QDir::NoDotAndDotDot);
-    for (const QFileInfo &entry : entries)
-        syncPluginFile(entry.absoluteFilePath(), destBinDir + entry.fileName());
+            const QString src = source.filePath(it.key());
+            const QString dst = dest.filePath(it.key());
+            const QString arch = getFileArch(src);
+            if (arch.isEmpty() || QFileInfo(dst).isSymLink()) continue;
+            if (current != version || getFileArch(dst) != arch) {
+                if (!installed.contains(it.key()) && MetaDataReader::hasEmbeddedMetadata(dst)) continue;
+                if (!copyFile(src, dst)) {
+                    Log(Logger::Level::Warning, QString("[plugin-loader] Failed to install %1").arg(dst));
+                    continue;
+                }
+            }
+            if (installed.value(it.key()) != meta) {
+                installed.insert(it.key(), meta);
+                changed = true;
+            }
+        }
+
+        if (!changed) return;
+        QJsonArray entries;
+        for (const auto &meta : std::as_const(installed))
+            entries.append(meta);
+
+        const auto data = QJsonDocument(entries).toJson();
+        QSaveFile output(manifest.filePath());
+        if (!output.open(QIODevice::WriteOnly) || output.write(data) != data.size() || !output.commit())
+            Log(Logger::Level::Warning, QString("[plugin-loader] Failed to save %1").arg(manifest.filePath()));
+    };
+
+    const QDir seed(seedDir);
+    const QDir root(destDir);
+    if (QFileInfo(root.absolutePath()).isSymLink()) return;
+    for (const auto &relative : MetaDataReader::pluginFolders(seed)) {
+        QDir dest = root;
+        bool safe = true;
+        for (const auto &part : relative.split('/')) {
+            dest.setPath(dest.filePath(part));
+            if (QFileInfo(dest.path()).isSymLink()) {
+                safe = false;
+                break;
+            }
+        }
+        if (!safe || !dest.mkpath(".")) continue;
+
+        const QDir source(seed.filePath(relative));
+        const auto external = MetaDataReader::externalMetadata(source);
+        for (const auto &file : pluginFiles(source, relative, true)) {
+            if (!external.contains(file))
+                syncPluginFile(source.absoluteFilePath(file), dest.absoluteFilePath(file));
+        }
+
+        syncExternal(source, dest, external);
+    }
 }
 
 void PluginManager::syncPluginFile(const QString &srcPath, const QString &dstPath)
@@ -326,8 +406,7 @@ void PluginManager::syncPluginFile(const QString &srcPath, const QString &dstPat
         if (!isVersionLess(dstInfo.version, srcInfo.version)) return;
     }
 
-    QFile::remove(dstPath);
-    if (!QFile::copy(srcPath, dstPath)) {
+    if (!copyFile(srcPath, dstPath)) {
         Log(Logger::Level::Warning, QStringLiteral("[plugin-loader] Failed to copy seed plugin: %1").arg(srcPath));
         return;
     }
@@ -337,23 +416,43 @@ void PluginManager::syncPluginFile(const QString &srcPath, const QString &dstPat
     Log(Logger::Level::Info, QStringLiteral("[plugin-loader] Updated from seed: %1").arg(QFileInfo(dstPath).fileName()));
 }
 
-QMap<QString, QStringList> PluginManager::validateDependencies(const QList<PluginInfo>& plugins)
+QMap<QString, QStringList> PluginManager::resolveDependencies(QList<PluginInfo>& plugins)
 {
     QMap<QString, QStringList> errorsMap;
 
-    QSet<QString> availableNames;
+    QMap<QString, const PluginInfo *> available;
     for (const auto& p : plugins) {
-        availableNames.insert(p.name);
+        available.insert(p.name, &p);
     }
 
-    for (const auto& plugin : plugins) {
+    for (auto &plugin : plugins) {
+        plugin.runtimeDirs = {};
         QStringList missingDeps;
+        QStringList runtimeDeps;
+        QMap<QString, QString> commonPaths;
 
         for (const QString& depName : plugin.dependencies) {
-            if (!availableNames.contains(depName)) {
+            const auto *dep = available.value(depName);
+            if (!dep) {
                 missingDeps << depName;
+                continue;
             }
+            if (dep->type != "runtime") continue;
+
+            QMap<QString, QString> paths;
+            for (auto it = dep->archPaths.cbegin(); it != dep->archPaths.cend(); ++it) {
+                const QString folder = QFileInfo(it.value()).absolutePath();
+                if (runtimeDeps.isEmpty() || commonPaths.value(it.key()) == folder)
+                    paths.insert(it.key(), folder);
+            }
+            commonPaths = paths;
+            runtimeDeps << depName;
         }
+        for (auto it = commonPaths.cbegin(); it != commonPaths.cend(); ++it)
+            plugin.runtimeDirs.insert(it.key(), it.value());
+        
+        if (!runtimeDeps.isEmpty() && commonPaths.isEmpty())
+            missingDeps.append(runtimeDeps);
 
         if (!missingDeps.isEmpty()) {
             errorsMap[plugin.name] = missingDeps;

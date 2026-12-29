@@ -20,6 +20,8 @@
 #include "src/utils/plugininterface.h"
 #include "src/utils/logger.h"
 
+#include <QJsonDocument>
+
 HookController::HookController(QObject *parent)
     : QObject(parent) {}
 
@@ -232,6 +234,9 @@ void HookController::startPlugin(const PluginManager::PluginInfo& info)
     QStringList args{exe, info.name, archList.join(QStringLiteral(";")), info.textMode};
     if (m_hookMode == GameAppMode && m_gameProcess.isEmpty())
         args.append(info.targetExecutables.mid(1));
+
+    if (!info.provider.isEmpty() && !info.runtimeDirs.isEmpty())
+        args.append(QString::fromUtf8(QJsonDocument(info.runtimeDirs).toJson(QJsonDocument::Compact)));
 
     m_currentRunningPlugin = info.name;
     const QString error = m_hookPlugin->execute(QStringLiteral("start"), args);

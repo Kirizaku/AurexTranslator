@@ -199,8 +199,6 @@ int main(int argc, char *argv[])
     Config::instance()->initInstance(configPath);
     Config::load();
 
-    PluginManager::syncSeedPlugins();
-
     logSystemInfo();
 
     QTranslator translator;
@@ -217,6 +215,8 @@ int main(int argc, char *argv[])
         Config::instance()->destroyInstance();
         return 0;
     }
+
+    PluginManager::syncSeedPlugins();
 
     bool restartAfterExit = false;
     int exitCode = 0;
