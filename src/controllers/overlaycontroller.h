@@ -19,12 +19,14 @@
 #define OVERLAYCONTROLLER_H
 
 #include <QObject>
+#include <QPointer>
 #include <QRectF>
 #include <QThread>
 
 #include "src/utils/pluginloader.h"
 #include "overlayappearance.h"
 
+class HookTextModel;
 class PluginInterface;
 class OverlayCaptureServer;
 
@@ -68,6 +70,7 @@ public:
                     quint8 menuScalePercent, const QString &locale);
     void setHistory(const QStringList &entries);
     void setFonts(const QStringList &names);
+    void setHookModel(HookTextModel *model);
     void setHooks(int mode, int burstMs, quint32 orderVersion, const QByteArray &records);
     void setOcrZones(const QRectF &zone, const QRectF &ignore);
     void setIcons(const QByteArray &masks, int size);
@@ -159,6 +162,7 @@ private:
         QString original;
         QString result;
     };
+    QPointer<HookTextModel> m_hookModel;
     QList<TranslationEntry> m_entries;
     OverlayAppearance m_appearance;
     QRectF m_appearanceZone{0.5, 0.88, 0.8, 0.5};

@@ -65,6 +65,7 @@ OverlayHookBridge::OverlayHookBridge(HookTextModel *model, OverlayController *ov
     , m_overlay(overlay)
     , m_timer(new QTimer(this))
 {
+    m_overlay->setHookModel(m_model);
     m_timer->setSingleShot(true);
     m_timer->setInterval(kRebuildMs);
     connect(m_timer, &QTimer::timeout, this, &OverlayHookBridge::rebuild);

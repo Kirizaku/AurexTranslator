@@ -16,6 +16,7 @@
 ******************************************************************************/
 
 #include "overlaycontroller.h"
+#include "src/UI/hook/hooktextmodel.h"
 #include "overlaycaptureserver.h"
 
 #include "src/utils/plugininterface.h"
@@ -635,6 +636,20 @@ void OverlayController::setFonts(const QStringList &names)
     if (m_captureServer) m_captureServer->setFonts(names);
 }
 
+void OverlayController::setHookModel(HookTextModel *model)
+{
+    m_hookModel = model;
+    connect(model, &HookTextModel::changed, this, &OverlayController::recomposeAndPush);
+    connect(model, &HookTextModel::sourcesUnapplied, this, [this](const QStringList &sources) {
+        m_entries.removeIf([&](const TranslationEntry &entry) { return sources.contains(entry.source); });
+        recomposeAndPush();
+    });
+    connect(model, &HookTextModel::staleOutputShouldClear, this, [this] {
+        m_entries.removeIf([this](const TranslationEntry &entry) { return m_hookModel->isStale(entry.source); });
+        recomposeAndPush();
+    });
+}
+
 void OverlayController::setHooks(int mode, int burstMs, quint32 orderVersion, const QByteArray &records)
 {
     if (m_captureServer) m_captureServer->setHooks(mode, burstMs, orderVersion, records);
@@ -993,11 +1008,14 @@ QString OverlayController::composeText() const
     }
 
     QStringList blocks;
+    QHash<QString, QStringList> hooks;
     for (const auto &entry : m_entries) {
         if (entry.result.isEmpty() && (!m_appearance.showOriginal || entry.original.isEmpty()))
             continue;
         if (entry.result.isEmpty() && translated.contains(entry.source + QChar(0x1f) + entry.original))
             continue;
+
+        if (m_hookModel && !m_hookModel->isDisplayed(entry.source)) continue;
 
         QStringList parts;
         if (m_appearance.showSource && !entry.source.isEmpty())
@@ -1013,7 +1031,16 @@ QString OverlayController::composeText() const
             if (!entry.result.isEmpty()) originalPart += QStringLiteral("\n\n");
         }
 
-        blocks << header + originalPart + entry.result;
+        const QString block = header + originalPart + entry.result;
+        if (m_hookModel && entry.source.startsWith(QStringLiteral("Hook")))
+            hooks[entry.source].append(block);
+        else
+            blocks.append(block);
+    }
+
+    if (!hooks.isEmpty()) {
+        for (const auto &source : m_hookModel->displayOrder())
+            blocks.append(hooks.value(source));
     }
 
     return blocks.join(QStringLiteral("\n\n"));
