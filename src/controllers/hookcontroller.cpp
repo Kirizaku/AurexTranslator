@@ -61,11 +61,6 @@ void HookController::setPlugin(PluginInterface *plugin)
     connect(m_hookPlugin, &PluginInterface::processLost, this,
             [this](const QString &pluginName, const QString &) {
         if (pluginName != m_currentRunningPlugin) return;
-        if (m_hookPlugin != m_injector) {
-            m_currentRunningPlugin.clear();
-            m_runningEngineProcess.clear();
-            emit hookStateChanged(false);
-        }
         emit shouldClearResults();
     });
 }
