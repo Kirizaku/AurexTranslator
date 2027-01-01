@@ -22,15 +22,19 @@
 #include <QUrl>
 #include <QHash>
 #include <QCache>
-#include <QObject>
 #include <QStringList>
 #include <QTimer>
 #include <QElapsedTimer>
 
 #include "src/translations/translationresult.h"
+#include "src/translations/web/browser/browsermode.h"
+#include "src/translations/web/webtranslatorregistry.h"
+
+#include <array>
 
 class QNetworkAccessManager;
-class Google;
+class GoogleTranslateEndpoint;
+class CdpBrowser;
 class Ollama;
 
 class TranslationController : public QObject
@@ -41,15 +45,18 @@ public:
     explicit TranslationController(QNetworkAccessManager *manager, QObject *parent = nullptr);
 
     // Translator enable/disable
-    void setGoogleEnabled(bool enabled);
+    void setGoogleEndpointEnabled(bool enabled);
+    bool configureBrowser(const QString &browser, BrowserMode mode, const QString &directory, bool showOnCaptcha = true);
+    bool configureWebTranslator(std::size_t index, bool enabled, const QString &source, const QString &target);
     void setOllamaEnabled(bool enabled);
 
     // Queue, rate limit pause and cache
-    void setProtectionEnabled(bool enabled) { m_protectionEnabled = enabled; }
+    void setProtectionEnabled(bool enabled);
+    void repeat(const QString &source);
 
     // Google settings
-    void setGoogleSourceLang(const QString &lang);
-    void setGoogleTargetLang(const QString &lang);
+    void setGoogleEndpointSourceLang(const QString &lang);
+    void setGoogleEndpointTargetLang(const QString &lang);
 
     // Ollama settings
     void setOllamaUrl(const QUrl &url);
@@ -57,9 +64,16 @@ public:
     void setOllamaPrompt(const QString &prompt);
 
 public slots:
-    void translate(const QString &source, const QString &text);
+    void translate(const QString &source, const QString &text, bool bypassCache = false);
 
 signals:
+    void verificationRequired(const QString &source, const QString &translatorName,
+                              const QString &original, const QString &message);
+    void translationFailed(const QString &source,
+                           const QString &translatorName,
+                           const QString &original,
+                           const QString &message);
+
     void originalReady(const QString &source,
                        const QString &original,
                        bool translationPending);
@@ -70,6 +84,8 @@ signals:
                           const QString &translated);
 
 private:
+    struct Request { QString text; quint64 id = 0; };
+
     struct Pipeline {
         QString name;
         int minIntervalMs = 0;
@@ -79,30 +95,44 @@ private:
         std::function<void(const QString &, std::function<void(TranslationResult)>)> send;
 
         QCache<QString, QString> cache{200};
-        QHash<QString, QString> pending;
+        QHash<QString, quint64> pending;
         QStringList order;
         QTimer timer;
         qint64 nextSendMs = 0;
         qint64 pausedUntilMs = 0;
         int failures = 0;
+        CdpBrowserTab *tab = nullptr;
+        bool inFlight = false;
+        quint64 generation = 0;
     };
 
-    void enqueue(Pipeline &pipeline, const QString &source, const QString &text);
+    void enqueue(Pipeline &pipeline, const QString &source, const QString &text, bool bypassCache);
     void schedule(Pipeline &pipeline);
     void sendNext(Pipeline &pipeline);
-    void dispatch(Pipeline &pipeline, const QString &source, const QString &text);
+    void dispatch(Pipeline &pipeline, const QString &source, const QString &text, quint64 request);
     void finish(Pipeline &pipeline, const QString &source, const QString &text, const TranslationResult &result);
     void clearQueue(Pipeline &pipeline);
     QString pauseMessage(const Pipeline &pipeline) const;
 
+    QHash<QString, Request> m_latestRequest;
+    quint64 m_requestId = 0;
     QElapsedTimer m_clock;
     bool m_protectionEnabled = true;
 
-    Google *m_google = nullptr;
-    bool m_googleEnabled = false;
-    QString m_googleSourceLang;
-    QString m_googleTargetLang;
-    Pipeline m_googlePipeline;
+    GoogleTranslateEndpoint *m_googleEndpoint = nullptr;
+    bool m_googleEndpointEnabled = false;
+    QString m_googleEndpointSourceLang;
+    QString m_googleEndpointTargetLang;
+    Pipeline m_googleEndpointPipeline;
+
+    struct WebPipeline {
+        Pipeline pipeline;
+        bool enabled = false;
+        QString source;
+        QString target;
+    };
+    CdpBrowser *m_browser;
+    std::array<WebPipeline, std::size(webTranslators)> m_webPipelines;
 
     Ollama *m_ollama = nullptr;
     bool m_ollamaEnabled = false;

@@ -16,6 +16,7 @@
 ******************************************************************************/
 
 #include <QCheckBox>
+#include <QCompleter>
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QFileDialog>
@@ -42,6 +43,8 @@
 #include "textprocessingdelegates.h"
 #include "ui_mainwindow.h"
 #include "src/UI/engines/googlesettingsdialog.h"
+#include "src/UI/engines/webtranslatorsettingsdialog.h"
+
 #include "src/UI/hook/hooktextmodel.h"
 #include "src/UI/hook/pluginsettingsdialog.h"
 #include "screencastwindow.h"
@@ -101,9 +104,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_translationController, &TranslationController::translationReady,
             m_outputWindow, &TextOutputWindow::setTranslationResult);
+    connect(m_translationController, &TranslationController::verificationRequired,
+            m_outputWindow, &TextOutputWindow::setTranslationResult);
+    connect(m_translationController, &TranslationController::translationFailed,
+            m_outputWindow, &TextOutputWindow::setTranslationResult);
     connect(m_translationController, &TranslationController::originalReady,
             m_outputWindow, &TextOutputWindow::setOriginalText);
     connect(m_translationController, &TranslationController::translationReady,
+            m_overlayController, &OverlayController::setTranslationResult);
+    connect(m_translationController, &TranslationController::translationFailed,
             m_overlayController, &OverlayController::setTranslationResult);
     connect(m_translationController, &TranslationController::originalReady,
             m_overlayController, &OverlayController::setOriginalText);
@@ -348,18 +357,18 @@ void MainWindow::on_outputProcessedOtsu_stateChanged(int arg1)
     ui->outputProcessedThreshValue->setEnabled(!arg1);
 }
 
-void MainWindow::on_translatorOnlineGoogleSettingsButton_clicked()
+void MainWindow::showGoogleSettings()
 {
-    GoogleSettingsDialog *dialog = new GoogleSettingsDialog(m_googleSourceLang, m_googleTargetLang, this);
+    GoogleSettingsDialog *dialog = new GoogleSettingsDialog(m_googleEndpointSourceLang, m_googleEndpointTargetLang, this);
     dialog->setWindowModality(Qt::WindowModal);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
 
     connect(dialog, &QDialog::finished, this, [this, dialog](int result) {
         if (result == QDialog::Accepted) {
-            m_googleSourceLang = dialog->getSourceLang();
-            m_googleTargetLang = dialog->getTargetLang();
-            m_translationController->setGoogleSourceLang(m_googleSourceLang);
-            m_translationController->setGoogleTargetLang(m_googleTargetLang);
+            m_googleEndpointSourceLang = dialog->getSourceLang();
+            m_googleEndpointTargetLang = dialog->getTargetLang();
+            m_translationController->setGoogleEndpointSourceLang(m_googleEndpointSourceLang);
+            m_translationController->setGoogleEndpointTargetLang(m_googleEndpointTargetLang);
             updateTranslatorSummaries();
 
             m_translatorChanged = true;
@@ -367,6 +376,27 @@ void MainWindow::on_translatorOnlineGoogleSettingsButton_clicked()
         }
     });
 
+    dialog->show();
+}
+
+void MainWindow::showWebTranslatorSettings(std::size_t index)
+{
+    auto *settings = &m_webTranslatorSettings[index];
+    auto *dialog = new WebTranslatorSettingsDialog(
+        webTranslators[index], m_webBrowser, m_browserProfileDirectory, m_browserMode, m_showOnCaptcha,
+        settings->source, settings->target, this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &QDialog::accepted, this, [this, dialog, settings] {
+        m_webBrowser = dialog->browser();
+        m_browserProfileDirectory = dialog->profileDirectory();
+        m_browserMode = dialog->browserMode();
+        m_showOnCaptcha = dialog->showOnCaptcha();
+        settings->source = dialog->sourceLanguage();
+        settings->target = dialog->targetLanguage();
+        updateTranslatorSummaries();
+        m_translatorChanged = true;
+        ui->buttonBox->button(QDialogButtonBox::Apply)->setEnabled(true);
+    });
     dialog->show();
 }
 
@@ -378,11 +408,14 @@ void MainWindow::on_textProcessingOCREngineToggled_stateChanged(int arg1)
 
 void MainWindow::updateTranslatorSummaries()
 {
-    ui->translatorOnlineGoogleSummary->setText(m_googleSourceLang.isEmpty() && m_googleTargetLang.isEmpty()
+    m_googleRow.summary->setText(m_googleEndpointSourceLang.isEmpty() && m_googleEndpointTargetLang.isEmpty()
                                           ? tr("Not configured") : QStringLiteral("%1 → %2").
-                                           arg(m_googleSourceLang, m_googleTargetLang));
+                                           arg(m_googleEndpointSourceLang, m_googleEndpointTargetLang));
 
-    ui->translatorOfflineOllamaSummary->setText(m_ollamaCurrentModel.isEmpty() ? tr("No model selected") : m_ollamaCurrentModel);
+    for (const auto &web : m_webTranslatorSettings)
+        web.summary->setText(QStringLiteral("%1 → %2").arg(web.source, web.target));
+
+    m_ollamaRow.summary->setText(m_ollamaCurrentModel.isEmpty() ? tr("No model selected") : m_ollamaCurrentModel);
 }
 
 void MainWindow::loadTesseractSettings(const QJsonObject &tesseract)
@@ -1096,15 +1129,16 @@ void MainWindow::openOllamaSettings()
 
 void MainWindow::retranslateText()
 {
-    if (!m_regionSelector->getIsRectBrushEmpty() && ui->textProcessingOCREngineToggled->isChecked()) {
+    const auto sources = m_outputWindow->currentSources();
+    const bool capture = ui->textProcessingOCREngineToggled->isChecked()
+                         && !m_regionSelector->getIsRectBrushEmpty();
+    if (capture)
         m_ocrController->triggerManual();
-    }
 
-    if (ui->textProcessingHookCheckBox->isChecked()) {
-        for (auto it = m_currentHookTexts.cbegin(); it != m_currentHookTexts.cend(); ++it) {
-            if (!it.value().isEmpty())
-                setCurrentOutput(it.key(), it.value());
-        }
+    for (const auto &source : sources) {
+        if (capture && (source == QStringLiteral("Tesseract") || source == QStringLiteral("Ollama Vision")))
+            continue;
+        m_translationController->repeat(source);
     }
 }
 
@@ -1179,11 +1213,44 @@ void MainWindow::selectNewInnerRegion()
 void MainWindow::setupBaseUI()
 {
     ui->setupUi(this);
+    auto *grid = ui->translatorsListLayout;
+    auto *parent = grid->parentWidget();
+    int row = 0;
+    const auto addTranslator = [&](TranslatorRow &widgets, const QString &name, const QString &type) {
+        widgets.enabled = new QCheckBox(name, parent);
+        auto *settings = new QPushButton(QStringLiteral("..."), parent);
+        settings->setMaximumWidth(30);
+        auto *typeLabel = new QLabel(type, parent);
+        widgets.summary = new QLabel(parent);
+        typeLabel->setForegroundRole(QPalette::PlaceholderText);
+        widgets.summary->setForegroundRole(QPalette::PlaceholderText);
 
-    for (QLabel *muted : {ui->translatorProtectionHint, ui->translatorGoogleType, ui->translatorOnlineGoogleSummary,
-                          ui->translatorOllamaType, ui->translatorOfflineOllamaSummary}) {
-        muted->setForegroundRole(QPalette::PlaceholderText);
+        grid->addWidget(widgets.enabled, row, 0);
+        grid->addWidget(settings, row, 1);
+        grid->addWidget(typeLabel, row, 2);
+        grid->addWidget(widgets.summary, row, 3);
+        ++row;
+        return settings;
+    };
+
+    const QString online = tr("Online");
+    auto *googleSettings = addTranslator(m_googleRow, QStringLiteral("Google"), online);
+    connect(googleSettings, &QPushButton::clicked, this, &MainWindow::showGoogleSettings);
+
+    for (std::size_t index = 0; index < m_webTranslatorSettings.size(); ++index) {
+        auto *settings = addTranslator(m_webTranslatorSettings[index], QString::fromLatin1(webTranslators[index].name), online);
+        connect(settings, &QPushButton::clicked, this, [this, index] {
+            showWebTranslatorSettings(index);
+        });
     }
+
+    auto *separator = new QFrame(parent);
+    separator->setFrameStyle(QFrame::HLine | QFrame::Sunken);
+    grid->addWidget(separator, row++, 0, 1, -1);
+
+    auto *ollamaSettings = addTranslator(m_ollamaRow, QStringLiteral("Ollama (AI)"), tr("Offline"));
+    connect(ollamaSettings, &QPushButton::clicked, this, &MainWindow::openOllamaSettings);
+    ui->translatorProtectionHint->setForegroundRole(QPalette::PlaceholderText);
 
     auto *outputModeGroup = new QButtonGroup(this);
     outputModeGroup->addButton(ui->outputModeScreencastRadio);
@@ -1265,8 +1332,8 @@ void MainWindow::setupBaseUI()
         m_overlaySettingsDialog->ui->overlayShowOriginalCheck,
         m_overlaySettingsDialog->ui->overlayShowSourceCheck,
         m_overlaySettingsDialog->ui->overlayShowTranslatorNameCheck,
-        ui->translatorOnlineGoogleToggled,
-        ui->translatorOfflineOllamaToggled,
+        m_googleRow.enabled,
+        m_ollamaRow.enabled,
         ui->translatorProtectionCheckBox,
         ui->textProcessingOCREngineToggled,
         ui->textProcessingOCREngineTesseractRadio,
@@ -1293,6 +1360,8 @@ void MainWindow::setupBaseUI()
         ui->speechDeviceCombo,
         ui->speechVolumeSlider
     };
+    for (const auto &web : m_webTranslatorSettings)
+        m_changedWidgets.append(web.enabled);
 }
 
 void MainWindow::initPlugins()
@@ -1833,8 +1902,10 @@ void MainWindow::setupSettingsConnections()
     connect(ui->outputModeOverlayRadio, &QRadioButton::toggled, this, bind(m_outputChanged, ui->outputModeOverlayRadio));
 
     // Translator
-    connect(ui->translatorOnlineGoogleToggled, &QCheckBox::stateChanged, this, bind(m_translatorChanged, ui->translatorOnlineGoogleToggled));
-    connect(ui->translatorOfflineOllamaToggled, &QCheckBox::stateChanged, this, bind(m_translatorChanged, ui->translatorOfflineOllamaToggled));
+    connect(m_googleRow.enabled, &QCheckBox::stateChanged, this, bind(m_translatorChanged, m_googleRow.enabled));
+    for (const auto &web : m_webTranslatorSettings)
+        connect(web.enabled, &QCheckBox::stateChanged, this, bind(m_translatorChanged, web.enabled));
+    connect(m_ollamaRow.enabled, &QCheckBox::stateChanged, this, bind(m_translatorChanged, m_ollamaRow.enabled));
     connect(ui->translatorProtectionCheckBox, &QCheckBox::stateChanged, this, bind(m_translatorChanged, ui->translatorProtectionCheckBox));
 
     // Text Processing
@@ -2251,6 +2322,10 @@ void MainWindow::initSpeech()
 
     ui->speechTranslatorCombo->addItem(tr("Whichever answers first"), QString());
     ui->speechTranslatorCombo->addItem(QStringLiteral("Google"), QStringLiteral("Google"));
+    for (const auto &info : webTranslators) {
+        const QString name = QString::fromLatin1(info.name);
+        ui->speechTranslatorCombo->addItem(name, name);
+    }
     ui->speechTranslatorCombo->addItem(QStringLiteral("Ollama"), QStringLiteral("Ollama"));
 
     ui->speechModeCombo->addItem(tr("Automatic"), false);
@@ -3979,26 +4054,62 @@ void MainWindow::loadTranslatorSettings(const QJsonObject& translator)
     QJsonObject translator_online = translator["translator_online"].toObject();
     if (!translator_online.isEmpty()) {
         QJsonObject google = translator_online["google"].toObject();
-        if (widgetChanged(ui->translatorOnlineGoogleToggled))
-            ui->translatorOnlineGoogleToggled->setChecked(google["is_google"].toBool(false));
+        if (widgetChanged(m_googleRow.enabled))
+            m_googleRow.enabled->setChecked(google["is_google"].toBool(false));
 
-        m_googleSourceLang = google["google_source_lang"].toString();
-        m_googleTargetLang = google["google_target_lang"].toString();
-        m_translationController->setGoogleSourceLang(m_googleSourceLang);
-        m_translationController->setGoogleTargetLang(m_googleTargetLang);
-        m_translationController->setGoogleEnabled(ui->translatorOnlineGoogleToggled->isChecked());
+        m_googleEndpointSourceLang = google["google_source_lang"].toString();
+        m_googleEndpointTargetLang = google["google_target_lang"].toString();
+        m_translationController->setGoogleEndpointSourceLang(m_googleEndpointSourceLang);
+        m_translationController->setGoogleEndpointTargetLang(m_googleEndpointTargetLang);
+        m_translationController->setGoogleEndpointEnabled(m_googleRow.enabled->isChecked());
     }
 
-    if (!ui->translatorOnlineGoogleToggled->isChecked() && widgetChanged(ui->translatorOnlineGoogleToggled)) {
+    if (!m_googleRow.enabled->isChecked() && widgetChanged(m_googleRow.enabled)) {
         m_outputWindow->clearResultsByTranslator("Google");
         m_overlayController->clearResultsByTranslator("Google");
+    }
+
+    m_showOnCaptcha = translator_online["show_on_captcha"].toBool(true);
+    const auto legacy = translator_online["deepl"].toObject();
+    m_webBrowser = translator_online["browser"].toString(legacy["browser"].toString());
+    const auto previous = translator_online.contains("show_browser")
+        ? translator_online.value("show_browser") : legacy.value("show_browser");
+    const auto fallback = previous.isBool() ? (previous.toBool() ? BrowserMode::Visible : BrowserMode::Headless)
+                                            : BrowserMode::Minimized;
+    const int mode = translator_online["browser_mode"].toInt(static_cast<int>(fallback));
+    m_browserMode = mode >= 0 && mode <= static_cast<int>(BrowserMode::Headless)
+        ? static_cast<BrowserMode>(mode) : BrowserMode::Minimized;
+    m_browserProfileDirectory = translator_online["browser_profile_directory"].toString();
+    if (m_browserProfileDirectory.isEmpty() && !translator_online["temporary_browser_profile"].toBool())
+        m_browserProfileDirectory = WebTranslatorSettingsDialog::appProfilePath();
+    const bool browserChanged = m_translationController->configureBrowser(
+        m_webBrowser, m_browserMode, m_browserProfileDirectory, m_showOnCaptcha);
+    bool webChanged = false;
+    bool anyWebEnabled = false;
+    for (std::size_t index = 0; index < m_webTranslatorSettings.size(); ++index) {
+        const auto &info = webTranslators[index];
+        auto &web = m_webTranslatorSettings[index];
+        const auto config = translator_online[QString::fromLatin1(info.key)].toObject();
+        if (widgetChanged(web.enabled))
+            web.enabled->setChecked(config["enabled"].toBool(false));
+        web.source = config["source_lang"].toString(QStringLiteral("auto"));
+        web.target = config["target_lang"].toString(QString::fromLatin1(info.defaultTarget));
+        const bool enabled = web.enabled->isChecked();
+        anyWebEnabled |= enabled;
+        const bool changed = m_translationController->configureWebTranslator(index, enabled, web.source, web.target);
+        webChanged |= enabled && changed;
+        if (!enabled && changed) {
+            const QString name = QString::fromLatin1(info.name);
+            m_outputWindow->clearResultsByTranslator(name);
+            m_overlayController->clearResultsByTranslator(name);
+        }
     }
 
     QJsonObject translator_offline = translator["translator_offline"].toObject();
     if (!translator_offline.isEmpty()) {
         QJsonObject ollama_translator = translator_offline["ollama"].toObject();
-        if (widgetChanged(ui->translatorOfflineOllamaToggled))
-            ui->translatorOfflineOllamaToggled->setChecked(ollama_translator["is_ollama_translator"].toBool(false));
+        if (widgetChanged(m_ollamaRow.enabled))
+            m_ollamaRow.enabled->setChecked(ollama_translator["is_ollama_translator"].toBool(false));
 
         QString ollamaUrl = ollama_translator["url"].toString();
         if (ollamaUrl != "") {
@@ -4013,10 +4124,10 @@ void MainWindow::loadTranslatorSettings(const QJsonObject& translator)
         m_translationController->setOllamaUrl(m_ollamaUrl);
         m_translationController->setOllamaModel(m_ollamaCurrentModel);
         m_translationController->setOllamaPrompt(m_ollamaTranslationPrompt);
-        m_translationController->setOllamaEnabled(ui->translatorOfflineOllamaToggled->isChecked());
+        m_translationController->setOllamaEnabled(m_ollamaRow.enabled->isChecked());
     }
 
-    if (!ui->translatorOfflineOllamaToggled->isChecked() && widgetChanged(ui->translatorOfflineOllamaToggled)) {
+    if (!m_ollamaRow.enabled->isChecked() && widgetChanged(m_ollamaRow.enabled)) {
         m_outputWindow->clearResultsByTranslator("Ollama");
         m_overlayController->clearResultsByTranslator("Ollama");
     }
@@ -4025,12 +4136,12 @@ void MainWindow::loadTranslatorSettings(const QJsonObject& translator)
 
     // A translator just switched on has nothing to work with until the next text
     // shows up, so hand it what is on screen right now
-    const bool googleTurnedOn = ui->translatorOnlineGoogleToggled->isChecked()
-                                && widgetChanged(ui->translatorOnlineGoogleToggled);
-    const bool ollamaTurnedOn = ui->translatorOfflineOllamaToggled->isChecked()
-                                && widgetChanged(ui->translatorOfflineOllamaToggled);
+    const bool googleTurnedOn = m_googleRow.enabled->isChecked()
+                                && widgetChanged(m_googleRow.enabled);
+    const bool ollamaTurnedOn = m_ollamaRow.enabled->isChecked()
+                                && widgetChanged(m_ollamaRow.enabled);
 
-    if (googleTurnedOn || ollamaTurnedOn)
+    if (googleTurnedOn || ollamaTurnedOn || (anyWebEnabled && browserChanged) || webChanged)
         retranslateText();
 }
 
@@ -4205,8 +4316,10 @@ void MainWindow::loadSpeechSettings(const QJsonObject& speech)
     if (widgetChanged(ui->speechSourceCombo))
         restore(ui->speechSourceCombo, speech.value("source").toString());
 
-    if (widgetChanged(ui->speechTranslatorCombo))
-        restore(ui->speechTranslatorCombo, speech.value("translator").toString());
+    if (widgetChanged(ui->speechTranslatorCombo)) {
+        const QString translator = speech.value("translator").toString();
+        restore(ui->speechTranslatorCombo, translator == "DeepL" ? QStringLiteral("DeepL Web") : translator);
+    }
 
     if (widgetChanged(ui->speechModeCombo))
         restore(ui->speechModeCombo, speech.value("manual").toBool(false));
@@ -5231,11 +5344,29 @@ void MainWindow::saveConfig()
         QJsonObject translator_online = translator.value("translator_online").toObject();
         QJsonObject google = translator_online.value("google").toObject();
 
-        if (widgetChanged(ui->translatorOnlineGoogleToggled))
-            google["is_google"] = ui->translatorOnlineGoogleToggled->isChecked();
+        if (widgetChanged(m_googleRow.enabled))
+            google["is_google"] = m_googleRow.enabled->isChecked();
 
-        google["google_source_lang"] = m_googleSourceLang;
-        google["google_target_lang"] = m_googleTargetLang;
+        google["google_source_lang"] = m_googleEndpointSourceLang;
+        google["google_target_lang"] = m_googleEndpointTargetLang;
+
+        for (std::size_t index = 0; index < m_webTranslatorSettings.size(); ++index) {
+            const auto &web = m_webTranslatorSettings[index];
+            const QString key = QString::fromLatin1(webTranslators[index].key);
+            QJsonObject config = translator_online[key].toObject();
+            if (widgetChanged(web.enabled))
+                config["enabled"] = web.enabled->isChecked();
+            config["source_lang"] = web.source;
+            config["target_lang"] = web.target;
+            translator_online[key] = config;
+        }
+
+        translator_online["browser"] = m_webBrowser;
+        translator_online["show_on_captcha"] = m_showOnCaptcha;
+        translator_online.remove("show_browser");
+        translator_online["browser_mode"] = static_cast<int>(m_browserMode);
+        translator_online["temporary_browser_profile"] = m_browserProfileDirectory.isEmpty();
+        translator_online["browser_profile_directory"] = m_browserProfileDirectory;
 
         translator_online.insert("google", google);
         translator.insert("translator_online", translator_online);
@@ -5243,8 +5374,8 @@ void MainWindow::saveConfig()
         QJsonObject translator_offline = translator.value("translator_offline").toObject();
         QJsonObject ollama = translator_offline.value("ollama").toObject();
 
-        if (widgetChanged(ui->translatorOfflineOllamaToggled))
-            ollama["is_ollama_translator"] = ui->translatorOfflineOllamaToggled->isChecked();
+        if (widgetChanged(m_ollamaRow.enabled))
+            ollama["is_ollama_translator"] = m_ollamaRow.enabled->isChecked();
 
         ollama["url"] = m_ollamaUrl;
         ollama["current_model"] = m_ollamaCurrentModel;

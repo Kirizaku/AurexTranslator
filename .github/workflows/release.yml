@@ -58,7 +58,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: qtmultimedia qtshadertools
+          modules: qtmultimedia qtshadertools qtwebsockets
           cache: true
 
       # Restore and save are separate steps so that the built packages are kept even when a later
@@ -229,7 +229,7 @@ jobs:
           sudo apt-get remove -y libunwind-14-dev || true
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build pkg-config file wget \
-            qt6-base-dev qt6-base-dev-tools libqt6svg6-dev qt6-multimedia-dev qt6-tools-dev qt6-tools-dev-tools \
+            qt6-base-dev qt6-base-dev-tools libqt6svg6-dev qt6-multimedia-dev qt6-websockets-dev qt6-tools-dev qt6-tools-dev-tools \
             qt6-l10n-tools qt6-translations-l10n \
             libopencv-dev libtesseract-dev libleptonica-dev libpipewire-0.3-dev \
             libx11-dev libxcomposite-dev libxfixes-dev libxrandr-dev libwayland-dev wayland-protocols \

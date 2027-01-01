@@ -33,7 +33,7 @@ configure_file(
     src/data.h
 )
 
-find_package(Qt6 REQUIRED COMPONENTS Core Network Widgets LinguistTools Svg Multimedia)
+find_package(Qt6 REQUIRED COMPONENTS Core Network Widgets LinguistTools Svg Multimedia WebSockets)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
 find_package(PkgConfig)
 
@@ -76,7 +76,9 @@ set(PROJECT_SOURCES
     src/UI/widgets/processlogwindow.h src/UI/widgets/processlogwindow.cpp
     src/UI/engines/ollamasettingsdialog.h src/UI/engines/ollamasettingsdialog.cpp
     src/UI/engines/tesseractsettingsdialog.h src/UI/engines/tesseractsettingsdialog.cpp src/UI/forms/tesseractsettingsdialog.ui
+    src/UI/engines/languagepicker.h
     src/UI/engines/googlesettingsdialog.h src/UI/engines/googlesettingsdialog.cpp
+    src/UI/engines/webtranslatorsettingsdialog.h src/UI/engines/webtranslatorsettingsdialog.cpp
     src/UI/engines/pipersettingsdialog.h src/UI/engines/pipersettingsdialog.cpp
     src/UI/engines/customsettingsdialog.h src/UI/engines/customsettingsdialog.cpp
 
@@ -115,7 +117,18 @@ set(PROJECT_SOURCES
     src/utils/metadatareader.cpp src/utils/metadatareader.h
     src/utils/dialogutils.h
 
-    src/translations/google.cpp src/translations/google.h src/translations/translationresult.h
+    src/translations/web/browser/browserdetector.h src/translations/web/browser/browserdetector.cpp
+    src/translations/web/browser/browsermode.h
+    src/translations/web/browser/cdpbrowser.h src/translations/web/browser/cdpbrowser.cpp
+    src/translations/web/browser/cdpbrowsertab.cpp src/translations/web/browser/cdpbrowsertab.h
+    src/translations/web/webtranslatorregistry.h src/translations/web/webtranslatorlanguage.h
+    src/translations/web/webtranslator.cpp src/translations/web/webtranslator.h
+    src/translations/web/deeplweb.cpp src/translations/web/deeplweb.h src/translations/web/deeplweblanguages.h
+    src/translations/web/bingweb.cpp src/translations/web/bingweb.h src/translations/web/bingweblanguages.h
+    src/translations/web/yandexweb.cpp src/translations/web/yandexweb.h src/translations/web/yandexweblanguages.h
+    src/translations/web/googleweb.cpp src/translations/web/googleweb.h src/translations/web/googleweblanguages.h
+    src/translations/api/googletranslateendpoint.cpp src/translations/api/googletranslateendpoint.h
+    src/translations/api/googleendpointlanguages.h src/translations/translationresult.h
 )
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -241,6 +254,7 @@ target_link_libraries(${PROJECT_NAME}
     PRIVATE
         Qt::Core
         Qt::Network
+        Qt::WebSockets
         Qt::Widgets
         Qt::Svg
         Qt::Multimedia

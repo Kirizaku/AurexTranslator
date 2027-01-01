@@ -19,7 +19,7 @@ Cross-platform real-time translator for Windows and Linux (X11/XWayland) — tra
   - **OCR**: screen-region capture via Tesseract or Ollama Vision (auto or manual mode)
   - **Clipboard**: translate copied text automatically (native Wayland, XDG Portal, or Qt clipboard backend depending on your desktop)
   - **Game Text Extraction**: intercepts text output at runtime by injecting a plugin into the game's process and hooking its text output functions. Requires installing the injector (`libat-injector` + `at-injector`) and a game/engine-specific plugin — see [AurexTranslator-plugins](https://github.com/Kirizaku/AurexTranslator-plugins) for supported engines, games, and installation instructions.
-- **Translation engines** — Google (online) and Ollama (offline, AI)
+- **Translation engines** — Google Translate endpoint, DeepL Web, Google Web, Bing Web and Yandex Web (online), and Ollama (offline, AI)
 - **In-game overlay** — shows translations over the game, captures frames for OCR, and supports mouse control to move and resize the panel and interact with overlay controls. Supports D3D9–D3D12, OpenGL and Vulkan on Windows, and Vulkan and OpenGL on Linux. Requires the `libat-overlay` plugin from [AurexTranslator-plugins](https://github.com/Kirizaku/AurexTranslator-plugins). Mouse control is experimental and can be enabled in the overlay settings.
 - **Text-to-Speech** — voice the translated text with Edge TTS (online), Piper (local, offline) or a custom engine, with speech-specific text replacement rules
 - **Named config profiles** — keep separate settings per game, switch between them without re-injecting
@@ -48,7 +48,7 @@ Have a feature request or want to help with one of these? Open an [issue](https:
 
 #### Common
 - CMake 3.10+
-- Qt6 (Core, Network, Widgets, Svg, Multimedia, LinguistTools)
+- Qt6 (Core, Network, WebSockets, Widgets, Svg, Multimedia, LinguistTools)
 - OpenCV (core, imgproc, imgcodecs)
 - Tesseract OCR
 

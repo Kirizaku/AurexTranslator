@@ -381,7 +381,7 @@ font-weight: 700;
             <item row="4" column="0">
              <widget class="QLabel" name="generalHotkeyManualTranslateCaption">
               <property name="text">
-               <string>Manual Translate</string>
+               <string>Retranslate</string>
               </property>
              </widget>
             </item>
@@ -1154,73 +1154,6 @@ font-weight: 700;
                <property name="horizontalSpacing">
                 <number>16</number>
                </property>
-               <item row="0" column="0">
-                <widget class="QCheckBox" name="translatorOnlineGoogleToggled">
-                 <property name="text">
-                  <string notr="true">Google</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="0" column="2">
-                <widget class="QLabel" name="translatorGoogleType">
-                 <property name="text">
-                  <string>Online</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="0" column="3">
-                <widget class="QLabel" name="translatorOnlineGoogleSummary"/>
-               </item>
-               <item row="0" column="1">
-                <widget class="QPushButton" name="translatorOnlineGoogleSettingsButton">
-                 <property name="maximumSize">
-                  <size>
-                   <width>30</width>
-                   <height>16777215</height>
-                  </size>
-                 </property>
-                 <property name="text">
-                  <string notr="true">...</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="1" column="0" colspan="5">
-                <widget class="Line" name="translatorsListSeparator">
-                 <property name="orientation">
-                  <enum>Qt::Horizontal</enum>
-                 </property>
-                </widget>
-               </item>
-               <item row="2" column="0">
-                <widget class="QCheckBox" name="translatorOfflineOllamaToggled">
-                 <property name="text">
-                  <string notr="true">Ollama (AI)</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="2" column="2">
-                <widget class="QLabel" name="translatorOllamaType">
-                 <property name="text">
-                  <string>Offline</string>
-                 </property>
-                </widget>
-               </item>
-               <item row="2" column="3">
-                <widget class="QLabel" name="translatorOfflineOllamaSummary"/>
-               </item>
-               <item row="2" column="1">
-                <widget class="QPushButton" name="translatorOfflineOllamaSettingsButton">
-                 <property name="maximumSize">
-                  <size>
-                   <width>30</width>
-                   <height>16777215</height>
-                  </size>
-                 </property>
-                 <property name="text">
-                  <string notr="true">...</string>
-                 </property>
-                </widget>
-               </item>
               </layout>
              </widget>
             </item>
@@ -3545,22 +3478,6 @@ Public License instead of this License.  But first, please read
     <hint type="sourcelabel">
      <x>622</x>
      <y>64</y>
-    </hint>
-    <hint type="destinationlabel">
-     <x>539</x>
-     <y>375</y>
-    </hint>
-   </hints>
-  </connection>
-  <connection>
-   <sender>translatorOfflineOllamaSettingsButton</sender>
-   <signal>clicked()</signal>
-   <receiver>MainWindow</receiver>
-   <slot>openOllamaSettings()</slot>
-   <hints>
-    <hint type="sourcelabel">
-     <x>357</x>
-     <y>76</y>
     </hint>
     <hint type="destinationlabel">
      <x>539</x>

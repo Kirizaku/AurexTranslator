@@ -1,5 +1,5 @@
 /******************************************************************************
-    Copyright (C) 2025 by Daniil Nabiulin
+    Copyright (C) 2026 by Daniil Nabiulin
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -15,30 +15,12 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 ******************************************************************************/
 
-#ifndef GOOGLE_H
-#define GOOGLE_H
+#pragma once
 
-#include <QObject>
-#include <QtNetwork/QNetworkAccessManager>
-
-#include "translationresult.h"
-
-class Google : public QObject
+struct WebTranslatorLanguage
 {
-    Q_OBJECT
-public:
-    explicit Google(QNetworkAccessManager *manager, QObject *parent = nullptr);
-    ~Google();
-    void translateText(QString text, std::function<void(TranslationResult)> callback);
-
-    void setSourceLang(const QString &sourceLangCode) { sourceLang = sourceLangCode; }
-    void setTargetLang(const QString &targetLangCode) { targetLang = targetLangCode; }
-
-private:
-    QNetworkAccessManager *m_manager;
-
-    QString sourceLang = "";
-    QString targetLang = "";
+    const char *code;
+    const char *name;
+    bool source = true;
+    bool target = true;
 };
-
-#endif // GOOGLE_H

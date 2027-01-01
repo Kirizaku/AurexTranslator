@@ -1,3 +1,4 @@
+#include "languagepicker.h"
 /******************************************************************************
     Copyright (C) 2025 by Daniil Nabiulin
 
@@ -24,15 +25,15 @@
 
 GoogleSettingsDialog::GoogleSettingsDialog(const QString &sourceLang, const QString &targetLang, QWidget *parent) : QDialog(parent)
 {
-    setWindowTitle("Google");
+    setWindowTitle(tr("Google"));
 
     // Source language
     QLabel *sourceLabel = new QLabel(tr("Source language"));
-    sourceComboBox = new QComboBox;
+    sourceComboBox = LanguagePicker::create(this, tr("Search languages"));
 
     // Target language
     QLabel *targetLabel = new QLabel(tr("Target language"));
-    targetComboBox = new QComboBox;
+    targetComboBox = LanguagePicker::create(this, tr("Search languages"));
 
     for (auto it = languages.constBegin(); it != languages.constEnd(); ++it) {
         QString displayText = QString("%1 (%2)").arg(it.value()).arg(it.key());
@@ -58,6 +59,7 @@ GoogleSettingsDialog::GoogleSettingsDialog(const QString &sourceLang, const QStr
 
     // Dialog buttons
     QDialogButtonBox *buttonBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    LanguagePicker::validateSelection(sourceComboBox, targetComboBox, buttonBox);
     connect(buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -80,10 +82,10 @@ GoogleSettingsDialog::~GoogleSettingsDialog() {}
 
 QString GoogleSettingsDialog::getSourceLang() const
 {
-    return sourceComboBox->currentData().toString();
+    return LanguagePicker::code(sourceComboBox);
 }
 
 QString GoogleSettingsDialog::getTargetLang() const
 {
-    return targetComboBox->currentData().toString();
+    return LanguagePicker::code(targetComboBox);
 }

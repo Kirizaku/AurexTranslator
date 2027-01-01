@@ -1087,6 +1087,16 @@ void TextOutputWindow::clearTranslations()
     on_clearTranslationsButton_clicked();
 }
 
+QStringList TextOutputWindow::currentSources() const
+{
+    QStringList sources;
+    for (const auto &entry : m_translationEntries) {
+        if (entry.translatorName.isEmpty() && m_hookModel->isDisplayed(entry.source))
+            sources.append(entry.source);
+    }
+    return sources;
+}
+
 void TextOutputWindow::retranslate()
 {
     on_retranslateButton_clicked();

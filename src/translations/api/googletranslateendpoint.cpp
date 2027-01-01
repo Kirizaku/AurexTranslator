@@ -21,14 +21,14 @@
 #include <QJsonDocument>
 #include <QUrlQuery>
 
-#include "google.h"
+#include "googletranslateendpoint.h"
 
-Google::Google(QNetworkAccessManager *manager, QObject *parent)
+GoogleTranslateEndpoint::GoogleTranslateEndpoint(QNetworkAccessManager *manager, QObject *parent)
     : QObject{parent}, m_manager(manager) {}
 
-Google::~Google() {}
+GoogleTranslateEndpoint::~GoogleTranslateEndpoint() {}
 
-void Google::translateText(QString text, std::function<void(TranslationResult)> callback)
+void GoogleTranslateEndpoint::translateText(QString text, std::function<void(TranslationResult)> callback)
 {
     QUrl url("https://translate.googleapis.com/translate_a/single");
     QUrlQuery query;

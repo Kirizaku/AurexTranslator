@@ -72,6 +72,7 @@ public:
     void copyText();
     void clearTranslations();
     void retranslate();
+    QStringList currentSources() const;
 
     // Hook
     void setHookTarget(const QString &targetKey);

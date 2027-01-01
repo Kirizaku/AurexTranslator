@@ -17,27 +17,30 @@
 
 #include "translationcontroller.h"
 
-#include "src/translations/google.h"
+#include "src/translations/api/googletranslateendpoint.h"
+#include "src/translations/web/browser/cdpbrowsertab.h"
+#include "src/translations/web/browser/cdpbrowser.h"
 #include "src/engines/ollama.h"
 
 #include <QtNetwork/QNetworkAccessManager>
 
 TranslationController::TranslationController(QNetworkAccessManager *manager, QObject *parent)
     : QObject(parent)
-    , m_google(new Google(manager, this))
+    , m_googleEndpoint(new GoogleTranslateEndpoint(manager, this))
+    , m_browser(new CdpBrowser(this))
     , m_ollama(new Ollama(manager, this))
 {
     m_clock.start();
 
-    m_googlePipeline.name = QStringLiteral("Google");
-    m_googlePipeline.minIntervalMs = 1000;
-    m_googlePipeline.pauseMs = 30000;
-    m_googlePipeline.maxPauseMs = 30 * 60 * 1000;
-    m_googlePipeline.cacheKey = [this](const QString &text) {
-        return m_googleSourceLang + QLatin1Char('|') + m_googleTargetLang + QLatin1Char('|') + text.simplified();
+    m_googleEndpointPipeline.name = tr("Google");
+    m_googleEndpointPipeline.minIntervalMs = 1000;
+    m_googleEndpointPipeline.pauseMs = 30000;
+    m_googleEndpointPipeline.maxPauseMs = 30 * 60 * 1000;
+    m_googleEndpointPipeline.cacheKey = [this](const QString &text) {
+        return m_googleEndpointSourceLang + QLatin1Char('|') + m_googleEndpointTargetLang + QLatin1Char('|') + text.simplified();
     };
-    m_googlePipeline.send = [this](const QString &text, std::function<void(TranslationResult)> done) {
-        m_google->translateText(text, done);
+    m_googleEndpointPipeline.send = [this](const QString &text, std::function<void(TranslationResult)> done) {
+        m_googleEndpoint->translateText(text, done);
     };
 
     m_ollamaPipeline.name = QStringLiteral("Ollama");
@@ -47,16 +50,54 @@ TranslationController::TranslationController(QNetworkAccessManager *manager, QOb
         });
     };
 
-    for (Pipeline *pipeline : {&m_googlePipeline, &m_ollamaPipeline}) {
-        pipeline->timer.setSingleShot(true);
-        connect(&pipeline->timer, &QTimer::timeout, this, [this, pipeline]() { sendNext(*pipeline); });
+    const auto setupTimer = [this](Pipeline &pipeline) {
+        pipeline.timer.setSingleShot(true);
+        connect(&pipeline.timer, &QTimer::timeout, this, [this, &pipeline] { sendNext(pipeline); });
+    };
+    setupTimer(m_googleEndpointPipeline);
+    setupTimer(m_ollamaPipeline);
+    for (std::size_t index = 0; index < std::size(webTranslators); ++index) {
+        const auto &info = webTranslators[index];
+        auto &web = m_webPipelines[index];
+        auto &pipeline = web.pipeline;
+        pipeline.name = QString::fromLatin1(info.name);
+        pipeline.minIntervalMs = 1000;
+        pipeline.pauseMs = 30000;
+        pipeline.maxPauseMs = 30 * 60 * 1000;
+        pipeline.cacheKey = [](const QString &text) { return text; };
+        auto *tab = new CdpBrowserTab(*m_browser);
+        pipeline.tab = tab;
+        pipeline.send = [tab, translate = info.translate, &web](const QString &text, auto done) {
+            translate(*tab, web.source, web.target, text, std::move(done));
+        };
+        setupTimer(pipeline);
     }
 }
 
-void TranslationController::setGoogleEnabled(bool enabled)
+void TranslationController::setGoogleEndpointEnabled(bool enabled)
 {
-    m_googleEnabled = enabled;
-    if (!enabled) clearQueue(m_googlePipeline);
+    m_googleEndpointEnabled = enabled;
+    if (!enabled) clearQueue(m_googleEndpointPipeline);
+}
+
+bool TranslationController::configureBrowser(const QString &browser, BrowserMode mode, const QString &directory, bool showOnCaptcha)
+{
+    return m_browser->configure(browser, mode, directory, showOnCaptcha);
+}
+
+bool TranslationController::configureWebTranslator(std::size_t index, bool enabled,
+                                                   const QString &source, const QString &target)
+{
+    auto &web = m_webPipelines[index];
+    if (web.enabled == enabled && web.source == source && web.target == target)
+        return false;
+
+    web.enabled = enabled;
+    web.source = source;
+    web.target = target;
+    clearQueue(web.pipeline);
+    web.pipeline.cache.clear();
+    return true;
 }
 
 void TranslationController::setOllamaEnabled(bool enabled)
@@ -65,16 +106,20 @@ void TranslationController::setOllamaEnabled(bool enabled)
     if (!enabled) clearQueue(m_ollamaPipeline);
 }
 
-void TranslationController::setGoogleSourceLang(const QString &lang)
+void TranslationController::setGoogleEndpointSourceLang(const QString &lang)
 {
-    m_googleSourceLang = lang;
-    m_google->setSourceLang(lang);
+    if (m_googleEndpointSourceLang == lang) return;
+    clearQueue(m_googleEndpointPipeline);
+    m_googleEndpointSourceLang = lang;
+    m_googleEndpoint->setSourceLang(lang);
 }
 
-void TranslationController::setGoogleTargetLang(const QString &lang)
+void TranslationController::setGoogleEndpointTargetLang(const QString &lang)
 {
-    m_googleTargetLang = lang;
-    m_google->setTargetLang(lang);
+    if (m_googleEndpointTargetLang == lang) return;
+    clearQueue(m_googleEndpointPipeline);
+    m_googleEndpointTargetLang = lang;
+    m_googleEndpoint->setTargetLang(lang);
 }
 
 void TranslationController::setOllamaUrl(const QUrl &url)
@@ -92,44 +137,76 @@ void TranslationController::setOllamaPrompt(const QString &prompt)
     m_ollamaPrompt = prompt;
 }
 
-void TranslationController::translate(const QString &source, const QString &text)
+void TranslationController::setProtectionEnabled(bool enabled)
+{
+    if (m_protectionEnabled == enabled) return;
+    m_protectionEnabled = enabled;
+    const auto reschedule = [this](Pipeline &pipeline) {
+        pipeline.timer.stop();
+        pipeline.pausedUntilMs = 0;
+        pipeline.nextSendMs = 0;
+        pipeline.failures = 0;
+        schedule(pipeline);
+    };
+    reschedule(m_googleEndpointPipeline);
+    reschedule(m_ollamaPipeline);
+    for (auto &web : m_webPipelines) reschedule(web.pipeline);
+}
+
+void TranslationController::repeat(const QString &source)
+{
+    const auto request = m_latestRequest.value(source);
+    if (!request.text.isEmpty()) translate(source, request.text, true);
+}
+
+void TranslationController::translate(const QString &source, const QString &text, bool bypassCache)
 {
     if (text.isEmpty()) return;
 
-    emit originalReady(source, text, m_googleEnabled || m_ollamaEnabled);
+    m_latestRequest[source] = {text, ++m_requestId};
+    const bool webEnabled = std::any_of(m_webPipelines.begin(), m_webPipelines.end(),
+                                        [](const auto &web) { return web.enabled; });
+    emit originalReady(source, text, m_googleEndpointEnabled || m_ollamaEnabled || webEnabled);
 
-    if (m_googleEnabled) enqueue(m_googlePipeline, source, text);
-    if (m_ollamaEnabled) enqueue(m_ollamaPipeline, source, text);
+    if (m_googleEndpointEnabled) enqueue(m_googleEndpointPipeline, source, text, bypassCache);
+    if (m_ollamaEnabled) enqueue(m_ollamaPipeline, source, text, bypassCache);
+    for (auto &web : m_webPipelines) {
+        if (web.enabled) enqueue(web.pipeline, source, text, bypassCache);
+    }
 }
 
-void TranslationController::enqueue(Pipeline &pipeline, const QString &source, const QString &text)
+void TranslationController::enqueue(Pipeline &pipeline, const QString &source, const QString &text, bool bypassCache)
 {
-    if (!m_protectionEnabled) {
-        dispatch(pipeline, source, text);
+    if (!m_protectionEnabled && !pipeline.tab) {
+        if (pipeline.pending.remove(source)) pipeline.order.removeAll(source);
+        dispatch(pipeline, source, text, m_latestRequest.value(source).id);
         return;
     }
 
-    if (pipeline.cacheKey) {
+    if (!bypassCache && m_protectionEnabled && pipeline.cacheKey) {
         if (const QString *cached = pipeline.cache.object(pipeline.cacheKey(text))) {
+            if (pipeline.pending.remove(source)) pipeline.order.removeAll(source);
             emit translationReady(source, pipeline.name, text, *cached);
             return;
         }
     }
 
-    if (pipeline.pausedUntilMs > m_clock.elapsed()) {
-        emit translationReady(source, pipeline.name, text, pauseMessage(pipeline));
+    if (m_protectionEnabled && pipeline.pausedUntilMs > m_clock.elapsed()) {
+        emit translationFailed(source, pipeline.name, text, pauseMessage(pipeline));
     }
 
     if (!pipeline.pending.contains(source)) pipeline.order.append(source);
-    pipeline.pending[source] = text;
+    pipeline.pending[source] = m_latestRequest.value(source).id;
     schedule(pipeline);
 }
 
 void TranslationController::schedule(Pipeline &pipeline)
 {
-    if (pipeline.order.isEmpty() || pipeline.timer.isActive()) return;
+    if (pipeline.order.isEmpty() || pipeline.timer.isActive() || pipeline.inFlight) return;
 
-    const qint64 delay = std::max<qint64>(0, std::max(pipeline.nextSendMs, pipeline.pausedUntilMs) - m_clock.elapsed());
+    const qint64 delay = m_protectionEnabled
+        ? std::max<qint64>(0, std::max(pipeline.nextSendMs, pipeline.pausedUntilMs) - m_clock.elapsed())
+        : 0;
     pipeline.timer.start(static_cast<int>(delay));
 }
 
@@ -138,17 +215,42 @@ void TranslationController::sendNext(Pipeline &pipeline)
     if (pipeline.order.isEmpty()) return;
 
     const QString source = pipeline.order.takeFirst();
-    const QString text = pipeline.pending.take(source);
-    pipeline.nextSendMs = m_clock.elapsed() + pipeline.minIntervalMs;
-
-    dispatch(pipeline, source, text);
+    const auto pending = pipeline.pending.take(source);
+    const auto current = m_latestRequest.value(source);
+    if (pending == current.id) {
+        pipeline.nextSendMs = m_clock.elapsed() + pipeline.minIntervalMs;
+        dispatch(pipeline, source, current.text, current.id);
+    }
     schedule(pipeline);
 }
 
-void TranslationController::dispatch(Pipeline &pipeline, const QString &source, const QString &text)
+void TranslationController::dispatch(Pipeline &pipeline, const QString &source, const QString &text, quint64 request)
 {
-    pipeline.send(text, [this, &pipeline, source, text](TranslationResult result) {
-        finish(pipeline, source, text, result);
+    pipeline.inFlight = pipeline.tab != nullptr;
+    const auto generation = pipeline.generation;
+    QMetaObject::Connection verification;
+    if (pipeline.tab) {
+        verification = connect(pipeline.tab, &CdpBrowserTab::verificationRequired, this,
+                               [this, &pipeline, source, text, request, generation] {
+            if (pipeline.generation == generation && m_latestRequest.value(source).id == request)
+                emit verificationRequired(source, pipeline.name, text, tr("Complete the CAPTCHA in the browser to continue."));
+        });
+    }
+    pipeline.send(text, [this, &pipeline, source, text, request, generation, verification](TranslationResult result) {
+        disconnect(verification);
+        pipeline.inFlight = false;
+        if (pipeline.generation == generation) {
+            // A limit applies to the whole service even if newer text has arrived
+            if (m_protectionEnabled && result.status == TranslationResult::RateLimited) {
+                const auto backoff = qint64(pipeline.pauseMs) << std::min(pipeline.failures, 6);
+                ++pipeline.failures;
+                pipeline.pausedUntilMs = m_clock.elapsed() + std::min<qint64>(pipeline.maxPauseMs, backoff);
+                pipeline.timer.stop();
+            }
+            if (m_latestRequest.value(source).id == request)
+                finish(pipeline, source, text, result);
+        }
+        schedule(pipeline);
     });
 }
 
@@ -164,9 +266,6 @@ void TranslationController::finish(Pipeline &pipeline, const QString &source, co
         }
         case TranslationResult::RateLimited: {
             if (m_protectionEnabled) {
-                const qint64 pauseMs = std::min<qint64>(pipeline.maxPauseMs, static_cast<qint64>(pipeline.pauseMs) << std::min(pipeline.failures, 6));
-                ++pipeline.failures;
-                pipeline.pausedUntilMs = m_clock.elapsed() + pauseMs;
                 translated = pauseMessage(pipeline);
             } else {
                 translated = tr("Translation failed: %1 is limiting requests").arg(pipeline.name);
@@ -179,14 +278,19 @@ void TranslationController::finish(Pipeline &pipeline, const QString &source, co
         }
     }
 
-    emit translationReady(source, pipeline.name, text, translated);
+    if (result.status == TranslationResult::Ok)
+        emit translationReady(source, pipeline.name, text, translated);
+    else
+        emit translationFailed(source, pipeline.name, text, translated);
 }
 
 void TranslationController::clearQueue(Pipeline &pipeline)
 {
+    ++pipeline.generation;
     pipeline.pending.clear();
     pipeline.order.clear();
     pipeline.timer.stop();
+    pipeline.nextSendMs = 0;
     pipeline.pausedUntilMs = 0;
     pipeline.failures = 0;
 }
@@ -195,5 +299,5 @@ QString TranslationController::pauseMessage(const Pipeline &pipeline) const
 {
     const int seconds = static_cast<int>(std::max<qint64>(0, pipeline.pausedUntilMs - m_clock.elapsed() + 999) / 1000);
     const QString wait = seconds < 60 ? tr("%1 s").arg(seconds) : tr("%1 min").arg((seconds + 59) / 60);
-    return tr("Translation paused: %1 is limiting requests, retrying in %2").arg(pipeline.name, wait);
+    return tr("%1 reported a request limit. Requests paused for %2.").arg(pipeline.name, wait);
 }

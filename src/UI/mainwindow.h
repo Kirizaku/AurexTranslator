@@ -18,6 +18,14 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
+#include "src/translations/web/browser/browsermode.h"
+#include "src/translations/web/webtranslatorregistry.h"
+
+#include <array>
+
+class QCheckBox;
+class QLabel;
+
 #include <QPointer>
 #include <QWidget>
 #include <QNetworkProxy>
@@ -87,7 +95,7 @@ private slots:
     void on_outputToggledProcessedScreencast_stateChanged(int arg1);
     void on_outputToggledScreencast_stateChanged(int arg1);
     void on_outputProcessedOtsu_stateChanged(int arg1);
-    void on_translatorOnlineGoogleSettingsButton_clicked();
+    void showGoogleSettings();
     void on_textProcessingOCREngineToggled_stateChanged(int arg1);
     void on_textProcessingOCREngineTesseractSettingsButton_clicked();
     void on_textProcessingHookSettingsButton_clicked();
@@ -165,6 +173,7 @@ private:
 
     // Startup
     void setupBaseUI();
+    void showWebTranslatorSettings(std::size_t index);
     void initPlugins();
     void setupCoreConnections();
     void loadApplicationConfig();
@@ -325,8 +334,24 @@ private:
     QString m_ollamaVisionPrompt = "";
     QJsonArray m_ollamaModels;
 
-    QString m_googleSourceLang;
-    QString m_googleTargetLang;
+    QString m_googleEndpointSourceLang;
+    QString m_googleEndpointTargetLang;
+    struct TranslatorRow {
+        QCheckBox *enabled = nullptr;
+        QLabel *summary = nullptr;
+    };
+    TranslatorRow m_googleRow;
+    TranslatorRow m_ollamaRow;
+
+    struct WebTranslatorSettings : TranslatorRow {
+        QString source = QStringLiteral("auto");
+        QString target = QStringLiteral("en");
+    };
+    std::array<WebTranslatorSettings, std::size(webTranslators)> m_webTranslatorSettings;
+    QString m_webBrowser;
+    QString m_browserProfileDirectory;
+    BrowserMode m_browserMode = BrowserMode::Minimized;
+    bool m_showOnCaptcha = true;
 
     // OCR Engine
     enum OcrEngine {
