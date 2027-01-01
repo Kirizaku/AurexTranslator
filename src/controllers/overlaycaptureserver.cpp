@@ -1487,6 +1487,7 @@ void OverlayCaptureServer::processGpuFrames()
     hdr->height = td.height;
     hdr->stride = stride;
     hdr->format = AT_OVERLAY_FRAME_FORMAT_BGRA8;
+    hdr->reserved[1] = td.color_space;
     ++hdr->frame_counter;
     __atomic_store_n(sequence, seq + 2u, __ATOMIC_RELEASE);
     glFinish();

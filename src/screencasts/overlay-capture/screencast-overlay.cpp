@@ -22,11 +22,78 @@
 #include <cstring>
 
 #ifdef Q_OS_LINUX
+#include <algorithm>
+#include <array>
+#include <cmath>
 #include <sys/mman.h>
 #include <fcntl.h>
 #include <unistd.h>
 #elif defined(Q_OS_WIN)
 #include <dxgi1_2.h>
+#endif
+
+#ifdef Q_OS_LINUX
+namespace {
+
+// VkColorSpaceKHR values carried by the Linux frame header
+constexpr uint32_t linearSrgb = 1000104002;
+constexpr uint32_t hdr10Pq = 1000104008;
+constexpr uint32_t hdr10Hlg = 1000104010;
+
+struct PreviewTransfer {
+    std::array<float, 256> pq, hlg;
+    std::array<uint8_t, 4097> srgb;
+
+    PreviewTransfer()
+    {
+        for (size_t i = 0; i < pq.size(); ++i) {
+            const double v = i / 255.0;
+            const double p = std::pow(v, 32.0 / 2523.0);
+            const double l = std::max(p - 3424.0 / 4096.0, 0.0) / (2413.0 / 128.0 - 2392.0 / 128.0 * p);
+            pq[i] = float(std::pow(l, 16384.0 / 2610.0) * (10000.0 / 203.0));
+            const double scene = v <= 0.5 ? v * v / 3.0 : (std::exp((v - 0.55991073) / 0.17883277) + 0.28466892) / 12.0;
+            hlg[i] = float(std::pow(scene, 1.2) * (1000.0 / 203.0));
+        }
+        for (size_t i = 0; i < srgb.size(); ++i) {
+            const double l = i / 4096.0;
+            const double v = l <= 0.0031308 ? 12.92 * l : 1.055 * std::pow(l, 1.0 / 2.4) - 0.055;
+            srgb[i] = uint8_t(std::lround(255.0 * v));
+        }
+    }
+
+    uint8_t encode(float value) const
+    {
+        return srgb[size_t(std::clamp(value, 0.0f, 1.0f) * 4096.0f + 0.5f)];
+    }
+};
+
+void convertPreview(uint8_t *pixels, size_t size, uint32_t space)
+{
+    if (space != hdr10Pq && space != hdr10Hlg && space != linearSrgb) return;
+    static const PreviewTransfer transfer;
+    const auto &decode = space == hdr10Pq ? transfer.pq : transfer.hlg;
+    for (size_t i = 0; i < size; i += 4) {
+        auto *p = pixels + i;
+        if (space == linearSrgb) {
+            for (int c = 0; c < 3; ++c)
+                p[c] = transfer.encode(p[c] / 255.0f);
+            continue;
+        }
+
+        // BT.2020 to linear sRGB, with a soft shoulder above 75% of reference white
+        const float r = decode[p[2]], g = decode[p[1]], b = decode[p[0]];
+        const float red = 1.6605f * r - 0.5876f * g - 0.0729f * b;
+        const float green = -0.1246f * r + 1.1329f * g - 0.0083f * b;
+        const float blue = -0.0182f * r - 0.1006f * g + 1.1188f * b;
+        const float peak = std::max({red, green, blue});
+        const float gain = peak > 0.75f ? (1.0f - 0.0625f / (peak - 0.5f)) / peak : 1.0f;
+        p[2] = transfer.encode(red * gain);
+        p[1] = transfer.encode(green * gain);
+        p[0] = transfer.encode(blue * gain);
+    }
+}
+
+}
 #endif
 
 ScreenCastOverlay::ScreenCastOverlay(QObject *parent)
@@ -351,6 +418,7 @@ bool ScreenCastOverlay::requestAndReadFrame(uint32_t &outHeight, uint32_t &outWi
     for (int attempt = 0; attempt < 4; ++attempt) {
         const uint32_t before = __atomic_load_n(sequence, __ATOMIC_ACQUIRE);
         if (before & 1u) continue;
+        const uint32_t colorSpace = hdr->reserved[1];
 
         const uint32_t width = hdr->width;
         const uint32_t height = hdr->height;
@@ -368,6 +436,7 @@ bool ScreenCastOverlay::requestAndReadFrame(uint32_t &outHeight, uint32_t &outWi
 
         const uint32_t after = __atomic_load_n(sequence, __ATOMIC_ACQUIRE);
         if (before != after || (after & 1u)) continue;
+        convertPreview(m_frameCopy.data(), m_frameCopy.size(), colorSpace);
 
         outHeight = height;
         outWidth = width;
