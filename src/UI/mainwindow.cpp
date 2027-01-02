@@ -5259,8 +5259,8 @@ void MainWindow::saveConfig()
             msgBox.setWindowTitle(tr("Restart Required"));
             msgBox.setText(tr("Your changes will take effect the next time you start AurexTranslator."));
             msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
-            msgBox.setButtonText(QMessageBox::Yes, tr("Restart Now"));
-            msgBox.setButtonText(QMessageBox::No, tr("Later"));
+            msgBox.button(QMessageBox::Yes)->setText(tr("Restart Now"));
+            msgBox.button(QMessageBox::No)->setText(tr("Later"));
 
             int ret = msgBox.exec();
             switch (ret) {

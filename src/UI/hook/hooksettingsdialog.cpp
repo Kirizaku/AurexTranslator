@@ -202,9 +202,18 @@ void HookSettingsDialog::setEngineList(const QStringList &engines, const QString
 void HookSettingsDialog::onModeChanged()
 {
     const bool engine = m_engineRadio->isChecked();
-    m_targetForm->setRowVisible(m_gameListComboBox, !engine);
-    m_targetForm->setRowVisible(m_processMode, !engine);
-    m_targetForm->setRowVisible(m_engineComboBox, engine);
+    const auto setRowVisible = [this](QWidget *field, bool visible) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 4, 0)
+        m_targetForm->setRowVisible(field, visible);
+#else
+        if (auto *label = m_targetForm->labelForField(field))
+            label->setVisible(visible);
+        field->setVisible(visible);
+#endif
+    };
+    setRowVisible(m_gameListComboBox, !engine);
+    setRowVisible(m_processMode, !engine);
+    setRowVisible(m_engineComboBox, engine);
     updateProcessPicker();
 }
 
