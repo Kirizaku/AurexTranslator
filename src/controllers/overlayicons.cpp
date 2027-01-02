@@ -19,7 +19,7 @@
 
 #include "src/utils/overlay_protocol.h"
 
-#include <QIcon>
+#include <QSvgRenderer>
 #include <QImage>
 #include <QPainter>
 
@@ -52,7 +52,8 @@ QByteArray overlayIconMasks(int size)
         image.fill(Qt::transparent);
         {
             QPainter painter(&image);
-            QIcon(QString::fromLatin1(file)).paint(&painter, QRect(0, 0, size, size));
+            QSvgRenderer svg(QString::fromLatin1(file));
+            svg.render(&painter, QRectF(0, 0, size, size));
         }
         image = image.convertToFormat(QImage::Format_ARGB32);
         for (int y = 0; y < size; ++y) {
