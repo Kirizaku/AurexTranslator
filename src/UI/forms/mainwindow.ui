@@ -403,7 +403,7 @@ font-weight: 700;
               <x>0</x>
               <y>0</y>
               <width>819</width>
-              <height>776</height>
+              <height>792</height>
              </rect>
             </property>
             <layout class="QVBoxLayout" name="verticalLayout_4">
@@ -1092,9 +1092,15 @@ font-weight: 700;
                  </item>
                  <item row="3" column="1">
                   <widget class="QCheckBox" name="overlayMouseControlCheck">
-                   <property name="text"><string>Enable overlay mouse controls (experimental)</string></property>
-                   <property name="toolTip"><string>Set the overlay menu shortcut in General settings to use the mouse. The in-game text overlay must be enabled.</string></property>
-                   <property name="checked"><bool>true</bool></property>
+                   <property name="toolTip">
+                    <string>Set the overlay menu shortcut in General settings to use the mouse. The in-game text overlay must be enabled.</string>
+                   </property>
+                   <property name="text">
+                    <string>Enable overlay mouse controls (experimental)</string>
+                   </property>
+                   <property name="checked">
+                    <bool>true</bool>
+                   </property>
                   </widget>
                  </item>
                  <item row="4" column="1">
@@ -1102,8 +1108,12 @@ font-weight: 700;
                    <property name="styleSheet">
                     <string notr="true">color: grey;</string>
                    </property>
-                   <property name="text"><string>Set the overlay menu shortcut in General settings.</string></property>
-                   <property name="wordWrap"><bool>true</bool></property>
+                   <property name="text">
+                    <string>Set the overlay menu shortcut in General settings.</string>
+                   </property>
+                   <property name="wordWrap">
+                    <bool>true</bool>
+                   </property>
                   </widget>
                  </item>
                  <item row="5" column="1">
@@ -1150,7 +1160,7 @@ font-weight: 700;
               <property name="frameShadow">
                <enum>QFrame::Sunken</enum>
               </property>
-              <layout class="QGridLayout" name="translatorsListLayout" columnstretch="0,0,0,0,1">
+              <layout class="QGridLayout" name="translatorsListLayout" columnstretch="0">
                <property name="horizontalSpacing">
                 <number>16</number>
                </property>
@@ -1179,28 +1189,28 @@ font-weight: 700;
               <property name="frameShadow">
                <enum>QFrame::Sunken</enum>
               </property>
-             <layout class="QVBoxLayout" name="translatorProtectionLayout">
-              <item>
-               <widget class="QCheckBox" name="translatorProtectionCheckBox">
-                <property name="text">
-                 <string>Protect translators from request bursts</string>
-                </property>
-                <property name="checked">
-                 <bool>true</bool>
-                </property>
-               </widget>
-              </item>
-              <item>
-               <widget class="QLabel" name="translatorProtectionHint">
-                <property name="text">
-                 <string>Only the latest text from each source is sent, requests are spaced out, a rate limit causes a short pause and repeated texts come from a cache. Prevents online translators from blocking you.</string>
-                </property>
-                <property name="wordWrap">
-                 <bool>true</bool>
-                </property>
-               </widget>
-              </item>
-             </layout>
+              <layout class="QVBoxLayout" name="translatorProtectionLayout">
+               <item>
+                <widget class="QCheckBox" name="translatorProtectionCheckBox">
+                 <property name="text">
+                  <string>Protect translators from request bursts</string>
+                 </property>
+                 <property name="checked">
+                  <bool>true</bool>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="translatorProtectionHint">
+                 <property name="text">
+                  <string>Only the latest text from each source is sent, requests are spaced out, a rate limit causes a short pause and repeated texts come from a cache. Prevents online translators from blocking you.</string>
+                 </property>
+                 <property name="wordWrap">
+                  <bool>true</bool>
+                 </property>
+                </widget>
+               </item>
+              </layout>
              </widget>
             </item>
            </layout>
@@ -1942,8 +1952,8 @@ font-weight: 700;
              <rect>
               <x>0</x>
               <y>0</y>
-              <width>833</width>
-              <height>680</height>
+              <width>576</width>
+              <height>632</height>
              </rect>
             </property>
             <layout class="QVBoxLayout" name="verticalLayout_13">

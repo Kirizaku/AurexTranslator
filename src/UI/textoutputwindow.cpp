@@ -30,6 +30,10 @@
 #include <QMouseEvent>
 #include <QTimer>
 #include <QScrollBar>
+#include <QFormLayout>
+#include <QLabel>
+#include <QTextEdit>
+#include <QWheelEvent>
 #include <QColorDialog>
 #include <QDialogButtonBox>
 
@@ -42,6 +46,9 @@ TextOutputWindow::TextOutputWindow(QWidget *parent)
     , m_historyTextEdit(new QPlainTextEdit)
 {
     ui->setupUi(this);
+    ui->translationText->setAttribute(Qt::WA_TransparentForMouseEvents);
+    ui->translationText->document()->setDocumentMargin(0);
+    ui->translationText->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     ui->toolBar->hide();
     ui->injectHookButton->setVisible(false);
     ui->speedButton->setVisible(false);
@@ -107,7 +114,7 @@ TextOutputWindow::TextOutputWindow(QWidget *parent)
     loadGeometry();
     loadConfig();
 
-    ui->label->setText(m_initText);
+    ui->translationText->setPlainText(m_initText);
 
     hideTimer = new QTimer(this);
     hideTimer->setSingleShot(true);
@@ -469,6 +476,12 @@ void TextOutputWindow::showHistory()
 bool TextOutputWindow::event(QEvent* event)
 {
     switch (event->type()) {
+    case QEvent::Wheel: {
+        auto *wheel = static_cast<QWheelEvent *>(event);
+        if (!m_panelOnlyMode && ui->content->geometry().contains(wheel->position().toPoint()))
+            return QApplication::sendEvent(ui->translationText->verticalScrollBar(), wheel);
+        return QWidget::event(event);
+    }
     case QEvent::Enter: {
         QHoverEvent* hoverEvent = static_cast<QHoverEvent*>(event);
         updateCursorShape(hoverEvent->position().toPoint());
@@ -636,7 +649,7 @@ void TextOutputWindow::on_createIgnoreZoneButton_clicked()
 
 void TextOutputWindow::on_copyButton_clicked()
 {
-    const QString text = ui->label->text();
+    const QString text = ui->translationText->toPlainText();
     emit internalClipboardWrite(text);
     QApplication::clipboard()->setText(text);
 }
@@ -811,7 +824,9 @@ void TextOutputWindow::updateText()
             allTexts.append(renderEntry(*entry));
     }
 
-    ui->label->setText(allTexts.isEmpty() ? m_initText : allTexts.join("\n\n"));
+    const QString text = allTexts.isEmpty() ? m_initText : allTexts.join("\n\n");
+    if (ui->translationText->toPlainText() != text)
+        ui->translationText->setPlainText(text);
 }
 
 void TextOutputWindow::updateCursorShape(const QPoint& pos)
@@ -939,7 +954,7 @@ void TextOutputWindow::createMenus()
     auto updateLabelFont = [this]() {
         QFont font = m_fontComboBox->currentFont();
         font.setPointSize(m_fontSizeSpinBox->value());
-        ui->label->setFont(font);
+        ui->translationText->setFont(font);
     };
 
     connect(m_fontComboBox, &QFontComboBox::currentFontChanged, updateLabelFont);
@@ -954,7 +969,7 @@ void TextOutputWindow::createMenus()
         colorDialog.exec();
         QColor color = colorDialog.currentColor();
         if (color.isValid()) {
-            ui->label->setStyleSheet("color: " + color.name());
+            ui->translationText->setStyleSheet("background: transparent; color: " + color.name());
             m_currentTextColor = color;
             m_textColorButton->setStyleSheet("background-color: " + color.name() + "; color: " + (color.lightness() > 128 ? "black" : "white"));
         }
@@ -962,7 +977,10 @@ void TextOutputWindow::createMenus()
 
     connect(m_alignmentComboBox, &QComboBox::currentIndexChanged, [this](int index) {
         Qt::Alignment alignment = static_cast<Qt::Alignment>(m_alignmentComboBox->itemData(index).toInt());
-        ui->label->setAlignment(alignment);
+        auto *document = ui->translationText->document();
+        auto option = document->defaultTextOption();
+        option.setAlignment(alignment & Qt::AlignHorizontal_Mask);
+        document->setDefaultTextOption(option);
     });
 
     connect(m_marginTop, &QSpinBox::valueChanged, this, &TextOutputWindow::updateMargin);
@@ -1027,12 +1045,12 @@ void TextOutputWindow::loadConfig()
 
     m_opacitySlider->setValue(output_window["opacity"].toInt());
 
-    QFont font = ui->label->font();
+    QFont font = ui->translationText->font();
     font.setFamily(output_window["font"].toString());
     m_fontComboBox->setCurrentText(output_window["font"].toString());
-    ui->label->setFont(font);
+    ui->translationText->setFont(font);
     m_currentTextColor.setNamedColor(output_window["text_color"].toString());
-    ui->label->setStyleSheet("color: " + m_currentTextColor.name());
+    ui->translationText->setStyleSheet("background: transparent; color: " + m_currentTextColor.name());
     m_textColorButton->setStyleSheet("background-color: " + m_currentTextColor.name() + "; color: " + (m_currentTextColor.lightness() > 128 ? "black" : "white"));
     m_fontSizeSpinBox->setValue(output_window["font_size"].toInt());
     m_alignmentComboBox->setCurrentIndex(output_window["text_alignment"].toInt());
@@ -1113,7 +1131,7 @@ void TextOutputWindow::saveConfig()
 
     QJsonObject output_window;
     output_window["opacity"] = m_opacitySlider->value();
-    QFont font = ui->label->font();
+    QFont font = ui->translationText->font();
     output_window["font"] = m_fontComboBox->currentText();
     output_window["font_size"] = font.pointSize();
     output_window["text_color"] = m_currentTextColor.name();
